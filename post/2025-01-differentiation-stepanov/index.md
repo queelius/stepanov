@@ -39,7 +39,7 @@ Each has different strengths. Understanding when to use each is essential for pr
 |--------|----------|----------------------|----------------------|--------|
 | Forward AD | Exact | \(O(n)\) passes | \(O(1)\) pass | \(O(1)\) |
 | Reverse AD | Exact | \(O(1)\) pass | \(O(m)\) passes | \(O(\text{ops})\) |
-| Finite Diff | \(O(h^p)\) | \(O(n)\) evaluations | \(O(n)\) evaluations | \(O(1)\) |
+| Finite Diff | \(O(h^p)\) | \(O(n)\) evaluations | \(O(1)\) evaluations | \(O(1)\) |
 
 The key insight: **problem structure determines the best method**.
 
@@ -137,7 +137,7 @@ Need derivatives?
 |   |   |   --> Reverse-mode AD
 |   |   |
 |   |   +-- f: R^n -> R^m (both)?
-|   |       --> Forward for m < n, Reverse for n < m
+|   |       --> Forward for n < m, Reverse for m < n
 |   |
 |   +-- No: Black-box function
 |       --> Finite differences
@@ -205,7 +205,7 @@ For \(f: \mathbb{R}^n \to \mathbb{R}^m\) with \(p\) elementary operations:
 |--------|------|-------|----------------|
 | Forward AD | \(O(np)\) | \(O(1)\) | \(n\) |
 | Reverse AD | \(O(mp)\) | \(O(p)\) | \(m\) |
-| Finite Diff | \(O(n)\) | \(O(1)\) | \(2n\) (central) |
+| Finite Diff | \(O(np)\) | \(O(1)\) | \(2n\) (central) |
 
 The crossover point:
 - **\(n < m\)**: Forward-mode wins

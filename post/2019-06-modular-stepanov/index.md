@@ -160,7 +160,7 @@ Trade-off: can't choose modulus at runtime. For that, you'd need a runtime-param
 ## Common Moduli
 
 Competitive programming conventions:
-- **10^9 + 7** --- Large prime, fits in 32 bits when squared
+- **10^9 + 7** --- Large prime that fits in 32 bits, so the product of two residues fits in 64 bits
 - **10^9 + 9** --- Another large prime
 - **998244353** --- 2^23 x 7 x 17 + 1, useful for NTT
 

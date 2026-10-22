@@ -113,13 +113,13 @@ The tests exercise each of these against concrete values. Because canonical form
 
 Try the same construction in two dimensions. Replace each interval with an axis-aligned rectangle: two intervals, one per axis. Intersection still works (intersect each axis). But union does not.
 
-The union of two overlapping rectangles is an L-shape, and an L-shape is not a rectangle. There is no canonical form "one rectangle per subset you want to represent". You can *decompose* the L-shape into a finite set of disjoint rectangles, but the decomposition is not unique (you can split it left-to-right or top-to-bottom or diagonally). Without uniqueness, equality is not structural, and the Boolean algebra collapses.
+The union of two overlapping rectangles is an L-shape, and an L-shape is not a rectangle. There is no canonical form "one rectangle per subset you want to represent". You can *decompose* the L-shape into a finite set of disjoint rectangles, but the decomposition is not unique (you can split it left-to-right or top-to-bottom). Without uniqueness, equality is not structural: two different lists of rectangles can describe the same region, so comparing representations no longer compares sets.
 
-The complement is worse. The complement of a rectangle in 2D is an unbounded region with one rectangular hole, and a region with a hole cannot be written as any finite union of rectangles. You need a more expressive representation: slab decompositions, trapezoidal maps, BSP trees. Each of those has a proper academic literature behind it, and all of them have \\(O(n \log n)\\) or worse Boolean operations. That is Boost.Geometry territory, not a header-only toy.
+The complement shows where the real loss is. The complement of a rectangle is the plane with one rectangular hole. If boxes may be unbounded, as intervals were in 1D, that region is a union of four boxes (everything left of the hole, everything right of it, and the strips above and below it), so finite unions of boxes are closed under complement too, and as sets they still form a Boolean algebra. What does not survive is a cheap canonical representation. Keeping one needs a more expressive structure: slab decompositions, trapezoidal maps, BSP trees. Each of those has a proper academic literature behind it, and all of them have \\(O(n \log n)\\) or worse Boolean operations. That is Boost.Geometry territory, not a header-only toy.
 
 So the punchline is:
 
-> **1D admits a unique canonical form for any finite union of intervals; 2D does not.** That single fact is why `disjoint_intervals<T>` is a Boolean algebra and `disjoint_rectangles<T>` is not.
+> **1D admits a unique canonical form for any finite union of intervals; 2D does not.** That single fact is why `disjoint_intervals<T>` gets a Boolean algebra with structural equality and linear-time operations, and a list of disjoint rectangles does not.
 
 ## The Code in One Page
 
