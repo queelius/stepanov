@@ -1,21 +1,26 @@
 // Tests for the disjoint-intervals post.
 //
-// The suite is organized in three layers:
+// The suite is organized in four layers:
 //
 //   1. interval<T>: the building block.
 //   2. disjoint_intervals<T>: the canonical-form container.
 //   3. Boolean algebra laws: the whole point of the post.
+//   4. Every operation against a plain grid of points, on random sets.
 //
 // Each algebraic axiom we claim in the article is checked here against a
-// small handful of concrete values. That is not a proof, but the tests are
-// designed to fail if anything in the sweep-line merge or complement loses
-// track of the open/closed flags; that is the most failure-prone area.
+// small handful of concrete values. Those are closed intervals that never
+// touch, so on their own they miss mistakes about open ends. The random sets
+// in layer 4 touch often, and that is where such mistakes show up.
 
 #include "intervals.hpp"
 
 #include <gtest/gtest.h>
 
+#include <algorithm>
+#include <chrono>
 #include <limits>
+#include <optional>
+#include <random>
 #include <vector>
 
 using stepanov::interval;
@@ -171,21 +176,56 @@ TEST(DisjointIntervals, ContainsScalar) {
     EXPECT_FALSE(contains(s, -1));
 }
 
-TEST(DisjointIntervals, Measure) {
+TEST(DisjointIntervals, TotalLengthFromTheIntervals) {
     disjoint_intervals<double> s{
-        interval<double>::closed(0, 10),
-        interval<double>::closed(20, 30)
+        interval<double>::closed(20, 30),
+        interval<double>::closed(0, 10)
     };
-    EXPECT_DOUBLE_EQ(measure(s), 20.0);
+    double total = 0;
+    for (auto const& i : s) total += *i.upper_bound() - *i.lower_bound();
+    EXPECT_DOUBLE_EQ(total, 20.0);
+}
+
+TEST(DisjointIntervals, UnboundedEndsAreEmptyOptionals) {
+    auto const outside = ~disjoint_intervals<double>{interval<double>::closed(3, 7)};
+    ASSERT_EQ(outside.size(), 2u);
+    auto it = outside.begin();
+    EXPECT_FALSE(it->lower_bound().has_value());
+    EXPECT_EQ(it->upper_bound(), 3.0);
+    ++it;
+    EXPECT_EQ(it->lower_bound(), 7.0);
+    EXPECT_FALSE(it->upper_bound().has_value());
+    // The same set, built from intervals with a missing bound.
+    EXPECT_EQ(outside, (disjoint_intervals<double>{{7.0, std::nullopt, false}, {std::nullopt, 3.0, true, false}}));
+}
+
+TEST(DisjointIntervals, SmallestAndLargestInt) {
+    constexpr int lo = std::numeric_limits<int>::min(), hi = std::numeric_limits<int>::max();
+    disjoint_intervals<int> const ends{interval<int>::point(lo), interval<int>::point(hi)};
+    EXPECT_FALSE(contains(~ends, lo));
+    EXPECT_TRUE(contains(~ends, lo + 1));
+    EXPECT_TRUE(contains(~ends, hi - 1));
+    EXPECT_FALSE(contains(~ends, hi));
+    EXPECT_EQ(~~ends, ends);
+}
+
+TEST(DisjointIntervals, NeedsOnlyAnOrder) {
+    // A time has no numeric_limits, so there is no largest value to lean on.
+    using std::chrono::hours;
+    using time = std::chrono::sys_seconds;
+    auto at = [](int h) { return time{hours{h}}; };
+    disjoint_intervals<time> const work{interval<time>::closed(at(9), at(17))};
+    disjoint_intervals<time> const lunch{interval<time>::right_open(at(12), at(13))};
+    EXPECT_EQ(work - lunch, (disjoint_intervals<time>{interval<time>::right_open(at(9), at(12)),
+                                                      interval<time>::closed(at(13), at(17))}));
 }
 
 // =============================================================================
 // Boolean algebra laws
 // =============================================================================
 //
-// We fix three concrete values and check each axiom. The test is not a
-// proof, but if the sweep or complement forgets open/closed flags these
-// checks detect it: the canonical form would differ.
+// We fix three concrete values and check each axiom. That is not a proof;
+// the grid test at the end of the file covers touching and open ends.
 
 namespace {
 
@@ -264,7 +304,6 @@ TEST(Algebra, ComplementExcludesBoundary) {
 }
 
 TEST(Algebra, DifferenceMatchesDefinition) {
-    // A - B should equal A ∩ ~B by the identity used in the implementation.
     EXPECT_EQ(A - B, A & ~B);
 }
 
@@ -275,13 +314,8 @@ TEST(Algebra, SymmetricDifferenceMatchesDefinition) {
 }
 
 // =============================================================================
-// Stepanov trap: the sort comparator pitfall
+// Canonical form
 // =============================================================================
-//
-// This test does not directly exercise the comparator; it canonicalizes
-// many overlapping intervals of mixed openness. If the sweep feeds a
-// non-strict-weak-ordering to std::sort it will loop or crash. If it
-// forgets open/closed flags the output equality check will fail.
 
 TEST(Canonicalize, StressWithMixedOpenness) {
     std::vector<interval<double>> xs;
@@ -304,4 +338,63 @@ TEST(Canonicalize, EmptyInputProducesEmpty) {
     disjoint_intervals<int> s{};
     EXPECT_TRUE(s.empty());
     EXPECT_TRUE((~~s) == s);
+}
+
+TEST(Canonicalize, OneSetBuiltManyWays) {
+    using I = interval<double>;
+    using S = disjoint_intervals<double>;
+    S const whole{I::closed(0, 5)};
+    S const holed{I::right_open(0, 3), I::left_open(3, 5)};   // all but the point 3
+    S const three{I::point(3)};
+    EXPECT_EQ(holed | three, whole);
+    EXPECT_EQ(whole - three, holed);
+    EXPECT_EQ(whole - holed, three);
+    EXPECT_EQ(whole ^ holed, three);
+    EXPECT_EQ(~~holed, holed);
+    EXPECT_NE(holed, whole);
+}
+
+// =============================================================================
+// Every operation against a grid of points
+// =============================================================================
+//
+// Endpoints are whole numbers from 0 to 6, so random intervals touch often.
+// The points -1, -0.5, 0, ..., 7 then hit every endpoint, every gap between
+// endpoints, and both outsides. Two sets are equal iff they agree on all of them.
+
+TEST(Grid, RandomSetsAgreePointByPoint) {
+    std::mt19937 rng{2019};
+    auto below = [&](unsigned n) { return static_cast<int>(rng() % n); };
+    auto random_set = [&] {
+        std::vector<interval<double>> xs;
+        for (int n = below(5); n > 0; --n)
+            xs.emplace_back(below(7), below(7), below(2) == 0, below(2) == 0);
+        disjoint_intervals<double> const s(xs);
+        for (double x = -1; x <= 7; x += 0.5)
+            EXPECT_EQ(contains(s, x), std::any_of(xs.begin(), xs.end(), [&](auto const& i) { return contains(i, x); }));
+        return below(2) == 0 ? s : ~s;
+    };
+    disjoint_intervals<double> const none;
+    for (int trial = 0; trial < 3000 && !HasFailure(); ++trial) {
+        auto const a = random_set(), b = random_set();
+        auto const either = a | b, both = a & b, only_a = a - b, just_one = a ^ b, not_a = ~a;
+        bool same_points = true;
+        for (double x = -1; x <= 7; x += 0.5) {
+            bool const in_a = contains(a, x), in_b = contains(b, x);
+            EXPECT_EQ(contains(either, x), in_a || in_b);
+            EXPECT_EQ(contains(both, x), in_a && in_b);
+            EXPECT_EQ(contains(only_a, x), in_a && !in_b);
+            EXPECT_EQ(contains(just_one, x), in_a != in_b);
+            EXPECT_EQ(contains(not_a, x), !in_a);
+            same_points = same_points && in_a == in_b;
+        }
+        EXPECT_EQ(a == b, same_points);
+        EXPECT_EQ(only_a | both, a);
+        EXPECT_EQ(a | none, a);
+        EXPECT_EQ(a & ~none, a);
+        EXPECT_EQ(a | not_a, ~none);
+        EXPECT_EQ(a & not_a, none);
+        // Reading the intervals back and building again gives the same set.
+        EXPECT_EQ(disjoint_intervals<double>(std::vector<interval<double>>(a.begin(), a.end())), a);
+    }
 }

@@ -35,7 +35,9 @@ We escape by changing the object we work with. Instead of a single interval, tak
 $$S = \lbrace [0, 3], [5, 8], [12, 20] \rbrace$$
 is the natural answer. But we need to be careful about how we represent \\(S\\): a `std::vector<interval>` where someone could put \\([0, 3]\\) and \\([2, 10]\\) and \\([5, 8]\\) all in is not a useful representation. Three vectors that all describe the same underlying set would compare unequal.
 
-The cure is a **canonical form**: one representation per value. Sort the intervals by lower endpoint. Merge any that overlap or touch. Drop the empties. The result is a sorted, non-overlapping, maximally-merged sequence, and it is the *only* such sequence describing the given union of points. Two canonical forms compare equal iff the underlying sets of points are equal.
+The cure is a **canonical form**: one representation per value. Walk the line from left to right and write down every place where membership flips. Each such place is a **cut**, and it lies just before a value or just after it. The set \\([0, 3] \cup (5, 8]\\) has four cuts: before 0, after 3, after 5, after 8. Intervals that overlap, or meet with no gap, merge into one, and empty ones vanish, because membership does not flip there. One extra bit says whether the walk starts inside the set. The result is a sorted list of cuts, and it is the *only* such list describing the given union of points. Two canonical forms compare equal iff the underlying sets of points are equal.
+
+That uniqueness needs a value between any two values and no first or last value, as in the rationals or the reals. Over `int`, \\([1, 3]\\) and \\([1, 4)\\) hold the same integers but have different cuts, so they compare unequal.
 
 That is the core invariant. Everything that follows is a consequence.
 
@@ -48,7 +50,7 @@ concept endpoint = std::regular<T> && std::totally_ordered<T>;
 
 We need the underlying value type to be **regular** (copyable, equality-comparable) and **totally ordered**. No other assumptions. No metric, no infinity, no arithmetic. Just order.
 
-For infinity handling we provide `lowest_endpoint<T>()` and `highest_endpoint<T>()` that return \\(\pm\infty\\) when `std::numeric_limits<T>::has_infinity` is true, and the extreme representable value otherwise. Integer endpoints use `lowest()` and `max()`; floating-point endpoints use actual \\(\pm\infty\\).
+An interval that never ends on one side has no bound there. `lower_bound()` and `upper_bound()` return a `std::optional<T>`, and for a nonempty interval a missing value means unbounded. So the complement needs no \\(\pm\infty\\) and no largest representable value, and it works the same way for integers, strings and times.
 
 ## Endpoints Are Data, Not Decoration
 
@@ -66,23 +68,23 @@ These two rules are what make the Boolean algebra work, and they are where every
 
 ## The Sweep-Line Merge, and a Trap
 
-Canonicalizing a bag of intervals is a sweep-line algorithm: sort by lower endpoint, then walk left-to-right extending a running `(lower, upper, lc, rc)` quadruple until you hit a gap, then emit and restart.
+All the work is in one merge. Walk the cuts of \\(A\\) and the cuts of \\(B\\) together from left to right, keeping track of whether you are inside \\(A\\) and whether you are inside \\(B\\). For the union, ask at each cut whether you are now inside either one, and write the cut down whenever the answer changes. Cuts that are equal are taken together, and that is all the merge rule needs. \\([0, 3)\\) ends at the cut before 3 and \\([3, 5]\\) starts at the same cut, so the answer does not change there and the two merge. \\((3, 5]\\) starts at the cut after 3, so the gap \\(\lbrace 3 \rbrace\\) stays.
 
-The trap is in the sort. The natural partial order on intervals is **containment**: \\(A \le B\\) iff \\(A \subseteq B\\). It is tempting to hand that to `std::sort` as a `std::less<interval>` specialization. This is Undefined Behavior.
+To canonicalize an unsorted bag of intervals, split it in half, canonicalize each half, and take the union of the two. That is merge sort, and it runs in \\(O(n \log n)\\).
 
-`std::sort` requires a **strict weak ordering**: a total, antisymmetric, transitive order where "incomparable" is an equivalence relation. Containment is a partial order: two disjoint intervals \\([1, 3]\\) and \\([5, 7]\\) are incomparable and their "incomparability" is not transitive in the way `std::sort` requires. Feed containment to `std::sort` and it will, depending on implementation, loop forever, corrupt memory, or silently produce a wrong answer.
+This header never sorts intervals. The other common way to canonicalize does: sort by lower endpoint, then sweep. If you write it that way, the trap is in the sort. The natural partial order on intervals is **containment**: \\(A \le B\\) iff \\(A \subseteq B\\). It is tempting to hand that to `std::sort` as a `std::less<interval>` specialization. This is Undefined Behavior.
 
-The fix: sort by a proper linear key. We sort by lower endpoint, with a tie-breaker that puts closed-left before open-left so the wider interval contributes the leftmost boundary:
+`std::sort` requires a **strict weak ordering**: an irreflexive, transitive relation where "incomparable" is an equivalence relation. Containment is a partial order: two disjoint intervals \\([1, 3]\\) and \\([5, 7]\\) are incomparable and their "incomparability" is not transitive in the way `std::sort` requires. Feed containment to `std::sort` and it will, depending on implementation, loop forever, corrupt memory, or silently produce a wrong answer.
+
+The fix: compare by a proper linear key. The cuts have one. Order them by value, and at the same value put "before" ahead of "after":
 
 ```cpp
-std::sort(xs.begin(), xs.end(), [](const interval<T>& a, const interval<T>& b) {
-    const T al = *a.lower_bound(), bl = *b.lower_bound();
-    if (al != bl) return al < bl;
-    return a.left_closed() && !b.left_closed();
-});
+friend bool operator<(cut const& a, cut const& b) {
+    return a.at < b.at || (a.at == b.at && !a.after && b.after);
+}
 ```
 
-This is a strict weak order. Sorting is safe. The containment relation still exists and is useful (for the subset test \\(\subseteq\\)), but it is *not* the `operator<` used for sorting. That distinction is the post's Stepanov moment: **one type can participate in multiple orders, and you have to pick the right one for the algorithm**.
+This is a strict weak order, so the merge is safe. Sorting intervals by their left cut is safe too: it is the lower endpoint, with closed-left before open-left at a tie. The containment relation still exists and is useful (for the subset test \\(\subseteq\\)), but it is *not* the `operator<` to sort or merge by. That distinction is the post's Stepanov moment: **one type can participate in multiple orders, and you have to pick the right one for the algorithm**.
 
 ## The Boolean Algebra
 
@@ -90,7 +92,7 @@ Once the canonical form is a maintained invariant, the set operations fall out:
 
 $$A \cup B \qquad A \cap B \qquad \neg A \qquad A \setminus B \qquad A \oplus B$$
 
-Union is "concatenate the two canonical vectors and re-canonicalize". Intersection is a linear scan over both sequences, producing the pairwise intersection of each overlapping pair. Complement walks left-to-right, emitting the gaps between input intervals with endpoint openness flipped. Difference is \\(A \cap \neg B\\). Symmetric difference is \\((A \cup B) \setminus (A \cap B)\\).
+Each binary operation is the same merge with a different question at each cut. Union asks "inside \\(A\\) or inside \\(B\\)?", intersection "inside both?", difference "inside \\(A\\) but not \\(B\\)?", and symmetric difference "inside exactly one?". Complement needs no merge: it keeps every cut and flips the bit that says whether the walk starts inside.
 
 Every one of these produces a canonical-form output, so the algebra is closed. And every one runs in \\(O(n + m)\\) on sorted input. That linearity is not a coincidence: it is what canonical form buys you.
 
@@ -107,7 +109,7 @@ The laws:
 | Absorption | \\(A \cup (A \cap B) = A,\ A \cap (A \cup B) = A\\) |
 | De Morgan | \\(\neg(A \cup B) = \neg A \cap \neg B,\ \neg(A \cap B) = \neg A \cup \neg B\\) |
 
-The tests exercise each of these against concrete values. Because canonical form is unique, equality is structural: `a == b` iff `a.intervals_ == b.intervals_`. Every failed law would show up immediately.
+The tests exercise each of these against concrete values. Because canonical form is unique, equality is structural: `a == b` compares the two lists of cuts and the starting bit. A failed law shows up only if the values you try can break it, and closed intervals that never touch rarely do. So the tests also take thousands of random sets whose ends often touch, and compare every operation with a plain grid of points.
 
 ## Why One Dimension Is Special
 
@@ -119,38 +121,38 @@ The complement shows where the real loss is. The complement of a rectangle is th
 
 So the punchline is:
 
-> **1D admits a unique canonical form for any finite union of intervals; 2D does not.** That single fact is why `disjoint_intervals<T>` gets a Boolean algebra with structural equality and linear-time operations, and a list of disjoint rectangles does not.
+> **1D admits a simple canonical form for any finite union of intervals: the sorted list of its cuts. 2D has no such list, because the edges of a region come in no single order.** That single fact is why `disjoint_intervals<T>` gets a Boolean algebra with structural equality and linear-time operations, and a list of disjoint rectangles does not.
 
 ## The Code in One Page
 
-The full implementation is `intervals.hpp` in this post's directory. It is around 300 lines, including docstrings. The key pieces:
+The full implementation is `intervals.hpp` in this post's directory. It is around 180 lines, including comments. The key pieces:
 
 ```cpp
-// A pair of endpoints and two bits of openness.
+// Two optional endpoints and two bits of openness.
 template<endpoint T>
 class interval { ... };
 
-// Canonicalize (sort + sweep + merge) is the only non-trivial algorithm.
-template<endpoint T>
-std::vector<interval<T>> canonicalize(std::vector<interval<T>> xs);
-
 // A container that maintains canonical form as an invariant.
 template<endpoint T>
-class disjoint_intervals { ... };
+class disjoint_intervals {
+    using set = disjoint_intervals;
+    struct cut { T at; bool after; ... };   // just before a value, or just after it
+    bool starts_inside_ = false;
+    std::vector<cut> cuts_;
 
-// The Boolean algebra, as free functions with ADL.
-template<endpoint T> disjoint_intervals<T> unite(...);
-template<endpoint T> disjoint_intervals<T> intersect(...);
-template<endpoint T> disjoint_intervals<T> complement(...);
-template<endpoint T> disjoint_intervals<T> difference(...);
-template<endpoint T> disjoint_intervals<T> symmetric_difference(...);
+    // The merge is the only non-trivial algorithm.
+    template<typename Keep>
+    static set merge(set const& a, set const& b, Keep keep);
 
-// Operator sugar.
-template<endpoint T> auto operator|(...);   // union
-template<endpoint T> auto operator&(...);   // intersection
-template<endpoint T> auto operator~(...);   // complement
-template<endpoint T> auto operator-(...);   // difference
-template<endpoint T> auto operator^(...);   // symmetric difference
+public:
+    // The Boolean algebra, as operators found by ADL.
+    friend set operator|(set const& a, set const& b);   // union
+    friend set operator&(set const& a, set const& b);   // intersection
+    friend set operator~(set s);                        // complement
+    friend set operator-(set const& a, set const& b);   // difference
+    friend set operator^(set const& a, set const& b);   // symmetric difference
+    ...
+};
 ```
 
 No parser, no formatter, no I/O. The point is the algebra, not the string handling.
@@ -165,7 +167,7 @@ The practical payoff of a Boolean algebra is composition. If you need to express
 
 and the canonical form takes care of every boundary condition for you. No manual merge loop, no comparison of endpoints, no "did I handle the case where two intervals touch at a point?" Same for IP allowlist/blocklist composition, sensor coverage gap analysis, test parameter coverage, and any other "union, intersection, complement, compose" workflow.
 
-What you do *not* get is efficient point-query when the set is large. `contains(s, x)` is linear in the number of intervals; a real spatial structure would be logarithmic. But for modest sizes the vector layout beats any tree on constant factors, and the constant factors are what usually matter.
+You also get a fast point query. `contains(s, x)` is a binary search over the cuts, so it is logarithmic: count the cuts that \\(x\\) has passed, and each one flips its membership. What you do *not* get is a cheap update when the set is large. Adding one interval merges the whole list again, where a tree would touch only a few nodes. But for modest sizes the vector layout beats any tree on constant factors, and the constant factors are what usually matter.
 
 ## Coda
 
