@@ -15,7 +15,7 @@ series:
 - stepanov
 series_weight: 4
 math: true
-description: A single interval is closed under intersection but not union or complement. A sorted, merged, canonical set of intervals is closed under all three. The closure is a property of one dimension and does not survive the move to two.
+description: A single interval is closed under intersection but not union or complement. A sorted, merged, canonical set of intervals is closed under all three. That simple canonical form is a property of one dimension and does not survive the move to two.
 linked_project:
 - stepanov
 ---
