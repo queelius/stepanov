@@ -25,6 +25,7 @@
 
 #include "algebra.hpp"
 
+#include <algorithm>
 #include <array>
 #include <cmath>
 #include <concepts>
@@ -330,7 +331,9 @@ T adaptive_simpsons(F&& f, T a, T b, T tolerance, int max_depth = 50) {
         // Richardson extrapolation estimate of error
         T error = (refined - whole) / T(15);
 
-        if (depth <= 0 || abs(error) <= tol) {
+        // Stop when the error is small, when it is NaN, or when it is too small
+        // to change the result. Splitting further cannot help the last two.
+        if (depth <= 0 || !(abs(error) > tol) || refined + error == refined) {
             return refined + error;  // Include error estimate for correction
         }
 
@@ -423,20 +426,20 @@ T integrate_left_singularity(F&& f, T a, T b, T tolerance = T(1e-10)) {
     // Substitution: x = a + t², dx = 2t dt
     // ∫[a,b] f(x) dx = ∫[0,√(b-a)] f(a + t²) · 2t dt
     T sqrt_len = std::sqrt(b - a);
-    // Start from small positive t to avoid 0 * ∞ = nan at t=0
-    // The contribution from [0, eps] is O(eps²) for 1/√x singularities
-    T eps = std::sqrt(std::numeric_limits<T>::epsilon());
-    auto g = [&](T t) { return T(2) * t * f(a + t*t); };
-    return integrate(g, eps, sqrt_len, tolerance);
+    // Start from small positive t, where a + t² is not yet a, to avoid 0 * ∞ = nan.
+    // g is nearly flat on [0, eps] for 1/√x singularities, so add eps * g(eps).
+    T eps = std::sqrt(std::max(std::numeric_limits<T>::epsilon(), std::nextafter(a, b) - a));
+    auto g = [&](T t) { T x = a + t*t; return T(2) * std::sqrt(x - a) * f(x); };
+    return eps * g(eps) + integrate(g, eps, sqrt_len, tolerance);
 }
 
 template<std::floating_point T, Integrand<T> F>
 T integrate_right_singularity(F&& f, T a, T b, T tolerance = T(1e-10)) {
     // Substitution: x = b - t², dx = -2t dt
     T sqrt_len = std::sqrt(b - a);
-    T eps = std::sqrt(std::numeric_limits<T>::epsilon());
-    auto g = [&](T t) { return T(2) * t * f(b - t*t); };
-    return integrate(g, eps, sqrt_len, tolerance);
+    T eps = std::sqrt(std::max(std::numeric_limits<T>::epsilon(), b - std::nextafter(b, a)));
+    auto g = [&](T t) { T x = b - t*t; return T(2) * std::sqrt(b - x) * f(x); };
+    return eps * g(eps) + integrate(g, eps, sqrt_len, tolerance);
 }
 
 /**

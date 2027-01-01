@@ -170,6 +170,21 @@ TEST(IntegrationTest, LeftSingularity) {
     EXPECT_NEAR(result, 2.0, 1e-4);
 }
 
+TEST(IntegrationTest, SingularityAwayFromZero) {
+    // The step a + t^2 rounds when a is not 0, and must not land on a itself.
+    for (double a : {0.0, 3.0, -1e6}) {
+        EXPECT_NEAR(integrate_left_singularity([a](double x) { return 1 / std::sqrt(x - a); }, a, a + 4), 4.0, 1e-9);
+        EXPECT_NEAR(integrate_right_singularity([a](double x) { return 1 / std::sqrt(a - x); }, a - 4, a), 4.0, 1e-9);
+    }
+}
+
+TEST(IntegrationTest, StopsWhereSubdividingCannotHelp) {
+    // Each of these used to split every interval 50 times, which never ends.
+    EXPECT_TRUE(std::isnan(integrate([](double x) { return std::sqrt(x); }, -1.0, 1.0)));
+    double big = integrate([](double x) { return 1e20 * std::sin(x); }, 0.0, std::numbers::pi);
+    EXPECT_NEAR(big / 1e20, 2.0, 1e-9);
+}
+
 TEST(IntegrationTest, SemiInfinite) {
     // ∫[0,∞) e^{-x} dx = 1
     auto f = [](double x) { return std::exp(-x); };
