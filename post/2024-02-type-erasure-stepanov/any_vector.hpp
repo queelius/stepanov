@@ -26,7 +26,7 @@
 #include <cmath>
 #include <array>
 #include <vector>
-#include <stdexcept>
+#include <typeinfo>
 
 namespace vector_space {
 
@@ -113,9 +113,10 @@ public:
             return std::make_unique<model_t>(zero(data_));
         }
 
+        // Throws std::bad_cast if other holds a different type
         std::unique_ptr<concept_t> add(const concept_t& other) const override {
             return std::make_unique<model_t>(
-                data_ + static_cast<const model_t&>(other).data_
+                data_ + dynamic_cast<const model_t&>(other).data_
             );
         }
 

@@ -315,6 +315,11 @@ TEST(AnyVectorTest, Addition) {
     EXPECT_TRUE(c == any_vector<double>(vec2{4, 6}));
 }
 
+TEST(AnyVectorTest, AddingDifferentTypesThrows) {
+    any_vector<double> a = vec3{1, 2, 3}, b = vec2{1, 2};
+    EXPECT_THROW(a + b, std::bad_cast);
+}
+
 TEST(AnyVectorTest, ScalarMultiplication) {
     any_vector<double> v(vec2{2, 3});
     any_vector<double> scaled = 2.0 * v;
