@@ -59,6 +59,16 @@ TEST(BooleanSemiringTest, Distributivity) {
     EXPECT_EQ((b + c) * a, (b * a) + (c * a));
 }
 
+// --- Types without an infinity ---
+
+// An int has no infinity, and numeric_limits answers 0. "No edge" would then be
+// a path of length 0, so these do not compile.
+template<template<typename> class S, typename T>
+concept usable = requires { typename S<T>; };
+static_assert(usable<tropical_min, float> && !usable<tropical_min, int>);
+static_assert(usable<tropical_max, float> && !usable<tropical_max, int>);
+static_assert(usable<bottleneck, float> && !usable<bottleneck, int>);
+
 // --- tropical_min<double> ---
 
 TEST(TropicalMinTest, AdditiveIdentity) {
@@ -269,6 +279,16 @@ TEST(MatrixTest, Multiplication) {
 // Edges: 0->1 (2), 0->2 (5), 1->3 (3), 1->2 (1), 2->3 (4)
 //
 // =============================================================================
+
+// --- Parallel edges ---
+
+TEST(GraphTest, ParallelEdgesAreAdded) {
+    // Two edges from 0 to 1: keep the shorter one, or count both.
+    using T = tropical_min<double>;
+    EXPECT_EQ((adjacency<T, 2>({{0, 1, T(3)}, {0, 1, T(5)}})(0, 1)), T(3));
+    using C = counting;
+    EXPECT_EQ((adjacency<C, 2>({{0, 1, C(1)}, {0, 1, C(1)}})(0, 1)), C(2));
+}
 
 // --- Boolean semiring: reachability ---
 

@@ -92,6 +92,7 @@ static_assert(Semiring<boolean_semiring>);
 // -----------------------------------------------------------------------------
 
 template<typename T>
+    requires (std::numeric_limits<T>::has_infinity)
 struct tropical_min {
     T val;
 
@@ -132,6 +133,7 @@ static_assert(Semiring<tropical_min<double>>);
 // -----------------------------------------------------------------------------
 
 template<typename T>
+    requires (std::numeric_limits<T>::has_infinity)
 struct tropical_max {
     T val;
 
@@ -171,6 +173,7 @@ static_assert(Semiring<tropical_max<double>>);
 // -----------------------------------------------------------------------------
 
 template<typename T>
+    requires (std::numeric_limits<T>::has_infinity)
 struct bottleneck {
     T val;
 
@@ -330,6 +333,7 @@ constexpr matrix<S, N> closure(const matrix<S, N>& adj, std::size_t max_hops = N
 // =============================================================================
 
 /// Construct an adjacency matrix from a list of (from, to, weight) edges.
+/// Parallel edges are combined with the semiring's +.
 ///
 template<Semiring S, std::size_t N>
 constexpr matrix<S, N> adjacency(
@@ -337,7 +341,7 @@ constexpr matrix<S, N> adjacency(
 {
     matrix<S, N> m;
     for (auto& [i, j, w] : edges)
-        m(i, j) = w;
+        m(i, j) = m(i, j) + w;
     return m;
 }
 
