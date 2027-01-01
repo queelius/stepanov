@@ -615,24 +615,6 @@ bool divides(const polynomial<T>& a, const polynomial<T>& b) {
 }
 
 /**
- * Check if polynomial is irreducible (cannot be factored).
- *
- * Note: This is a simple check for low-degree cases only.
- * General irreducibility testing is much more complex.
- */
-template<typename T>
-    requires field<T>
-bool is_irreducible_simple(const polynomial<T>& p) {
-    if (p.degree() <= 1) return true;
-    if (p.degree() == 2 || p.degree() == 3) {
-        // For degree 2 or 3, irreducible iff no roots
-        // This requires root-finding which we'll defer to evaluation.hpp
-        return true;  // Placeholder
-    }
-    return true;  // Placeholder for higher degrees
-}
-
-/**
  * Polynomial evaluation and root finding
  *
  * THIS MODULE TEACHES: Efficient polynomial evaluation.
