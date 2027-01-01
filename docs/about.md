@@ -20,16 +20,15 @@ Mirror: [queelius.github.io/metafunctor](https://queelius.github.io/metafunctor)
 
 ```bash
 # Configure and build
-make build
+cmake -B build
+cmake --build build
 
 # Run all tests
-make test
+ctest --test-dir build
 
-# Build documentation
-make docs
-
-# Serve documentation locally
-make docs-serve
+# Serve this site locally
+mkdir -p docs/post && cp -r post/*-stepanov docs/post/
+mkdocs serve
 ```
 
 ## Contributing

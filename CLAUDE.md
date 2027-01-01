@@ -4,85 +4,64 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Stepanov is a pedagogical monorepo exploring generic programming and algorithmic mathematics, inspired by Alex Stepanov's principle: **algorithms arise from algebraic structure**. It has two layers:
+Stepanov is a pedagogical monorepo exploring generic programming and algorithmic mathematics, inspired by Alex Stepanov's principle: **algorithms arise from algebraic structure**. It has two parts:
 
-1. **`post/`** - Self-contained blog posts, each demonstrating one idea with minimal C++ code
-2. **`lib/`** - Extracted libraries from those posts, organized as a proper C++20 monorepo
+1. **`include/stepanov/`** - a small header-only C++20 library, in namespace `stepanov`
+2. **`post/`** - the blog posts that explain it, each demonstrating one idea with minimal C++ code
 
 ## Build Commands
 
-There are **two independent build systems**:
+One CMake file at the root builds every test and example program:
 
-### Blog posts (`post/`)
-```bash
-cmake -B post/build -S post
-cmake --build post/build
-ctest --test-dir post/build --output-on-failure
-
-# Single test
-./post/build/test_peasant
-./post/build/test_dual
-```
-
-### Libraries (`lib/`)
 ```bash
 cmake -B build
 cmake --build build
 ctest --test-dir build --output-on-failure
 
-# Options
-cmake -B build -DSTEPANOV_BUILD_TESTS=OFF
-cmake -B build -DSTEPANOV_ENABLE_OPENMP=ON  # for limes
+# Single test
+./build/test_power
 ```
+
+Any `.cpp` file under `post/` or `lib/` is picked up as a test by itself. `scripts/check_programs.py` compiles and runs the complete programs in the README and in each `index.md`, and is one of the tests.
 
 ## Architecture
 
-### Shared concepts layer (`concepts/`)
+### The library (`include/stepanov/`)
 
-Pure C++20 concept definitions for algebraic structures, shared by all libraries. No implementation - just type constraints:
+- There is one copy of each idea. A post that explains a library header includes it from here. Code that only teaches stays beside its post.
+- Every header compiles alone, and all of them compile together. A header's test includes it first, which checks the former.
+- `power.hpp` has the only repeated squaring here. Give a type `operator*` and `one(x)` and call it. (`lib/mutatio` stands alone and has its own loop.)
+- `algebra.hpp` holds the concepts that more than one header needs.
+- `finite_diff` has its own namespace, because `dual` also has `gradient`, `jacobian` and `hessian`.
+- Another project can use the library by include path, FetchContent or `find_package(stepanov)`. The tests are off in that case.
 
-- `algebra.hpp` - AdditiveMonoid, Ring, Field, EuclideanDomain, etc.
-- `matrix.hpp` - Matrix concept
-- `random.hpp` - Random engine concept
+### `lib/mutatio`
 
-Operations are ADL-discoverable free functions: `zero(x)`, `one(x)`, `twice(x)`, `half(x)`, `even(x)`.
-
-### Libraries (`lib/`)
-
-| Library | Description | Depends on |
-|---------|-------------|------------|
-| **elementa** | Linear algebra, expression templates, matrix concepts | - |
-| **gradator** | Reverse-mode autodiff via computational graphs | elementa |
-| **polynomials** | Polynomial arithmetic, Euclidean domain algorithms | - |
-| **limes** | Numerical analysis: integration, differentiation, symbolic expressions | - |
-| **alea** | Probability and random sampling | elementa |
-| **alga** | Algebraic parser combinators | - |
-
-Libraries use **Catch2 v3** (elementa, gradator, alea, alga) or **GoogleTest** (polynomials, limes).
+A separate small library for the post at metafunctor.com/post/2025-11-30-cbt. That page uses `<mutatio.hpp>` and the names in it, so keep them.
 
 ### Blog posts (`post/`)
 
-Post directories use the naming convention `YYYY-MM-topic-stepanov/`. Each has `index.md` (article), `*.hpp` (implementation), and test files. Posts use **C++23** and **GoogleTest**.
+Post directories use the naming convention `YYYY-MM-topic-stepanov/`. Each has `index.md` (article) and its tests. All code is C++20 and the tests use GoogleTest. The published site uses the folder names, so keep them.
 
-| Directory | Topic | Dependencies |
-|-----------|-------|--------------|
-| `2019-03-peasant-stepanov/` | Russian peasant algorithm, 15 monoid examples | - |
-| `2019-06-modular-stepanov/` | Integers mod N as rings | - |
-| `2019-09-miller-rabin-stepanov/` | Probabilistic primality testing | - |
-| `2019-12-intervals-stepanov/` | Disjoint intervals as a Boolean algebra, canonical form, the strict-weak-ordering trap | - |
-| `2020-02-rational-stepanov/` | Exact fraction arithmetic, GCD | - |
-| `2020-07-polynomials-stepanov/` | Polynomial arithmetic, Euclidean domains | - |
-| `2021-03-elementa-stepanov/` | Pedagogical linear algebra | - |
-| `2021-09-dual-stepanov/` | Forward-mode autodiff via dual numbers | - |
-| `2022-04-finite-diff-stepanov/` | Numerical differentiation | - |
-| `2023-01-autodiff-stepanov/` | Reverse-mode autodiff (gradator) | elementa |
-| `2023-08-integration-stepanov/` | Numerical quadrature | dual |
+| Directory | Topic | Library header |
+|-----------|-------|----------------|
+| `2019-03-peasant-stepanov/` | Russian peasant algorithm, 15 monoid examples | `power` |
+| `2019-06-modular-stepanov/` | Integers mod N as rings | `modular` |
+| `2019-09-miller-rabin-stepanov/` | Probabilistic primality testing | `prime` |
+| `2019-12-intervals-stepanov/` | Disjoint intervals as a Boolean algebra, canonical form, the strict-weak-ordering trap | `interval` |
+| `2020-02-rational-stepanov/` | Exact fraction arithmetic, GCD | `rational` |
+| `2020-07-polynomials-stepanov/` | Polynomial arithmetic, Euclidean domains | `polynomial` |
+| `2021-03-elementa-stepanov/` | Pedagogical linear algebra | `matrix` |
+| `2021-09-dual-stepanov/` | Forward-mode autodiff via dual numbers | `dual` |
+| `2022-04-finite-diff-stepanov/` | Numerical differentiation | `finite_diff` |
+| `2023-01-autodiff-stepanov/` | Reverse-mode autodiff | `autodiff` |
+| `2023-08-integration-stepanov/` | Numerical quadrature | `integrate` |
 | `2024-02-type-erasure-stepanov/` | Sean Parent's value-semantic polymorphism | - |
 | `2025-01-differentiation-stepanov/` | Article only (no code) | - |
 | `2026-01-18-synthesis-stepanov/` | Article only (no code) | - |
 | `2026-01-19-duality-stepanov/` | Article only (no code) | - |
-| `2026-03-accumulator-stepanov/` | Online statistics as monoids, parallel composition | - |
-| `2026-03-semiring-stepanov/` | Semirings, graph algorithms via matrix power | - |
+| `2026-03-accumulator-stepanov/` | Online statistics as monoids, parallel composition | `accumulator` |
+| `2026-03-semiring-stepanov/` | Semirings, graph algorithms via matrix power | `power` |
 | `2026-03-lattice-stepanov/` | Lattices, fixed-point iteration, abstract interpretation | - |
 | `2026-03-homomorphism-stepanov/` | Structure-preserving maps, fold as universal homomorphism | - |
 | `2026-03-free-algebra-stepanov/` | Free monoids, universal property, fold as theorem | - |
@@ -92,26 +71,23 @@ Post directories use the naming convention `YYYY-MM-topic-stepanov/`. Each has `
 Types satisfy concepts by providing free functions discoverable via ADL:
 
 ```cpp
-zero(x)       // additive identity
-one(x)        // multiplicative identity
-twice(x)      // doubling
-half(x)       // halving
-even(x)       // parity test
+x * x         // an associative product
+one(x)        // its identity
 ```
 
-Any type providing these operations works with `power()`, `product()`, etc. This pattern recurs across the entire repo - from peasant multiplication to polynomial GCD to dual number differentiation.
+Any type providing these works with `power()`. Semirings add `+` and `zero(x)`.
 
 ## Code Style
 
 - **Identifiers**: `snake_case` for all names
-- **Template parameters**: `PascalCase` (e.g., `EuclideanDomain`)
+- **Template parameters**: `PascalCase`
 - **Generic algorithms**: Free functions over member functions, discoverable via ADL
 - **Constexpr**: Where mathematically meaningful
-- **C++ standard**: C++20 for `lib/`, C++23 for `post/`
+- **C++ standard**: C++20
 
 ## Philosophy
 
 - **Minimal**: Each implementation is ~100-400 lines
 - **Pedagogical**: Code teaches principles, not production patterns
-- **Self-contained**: Each post directory stands alone (except noted dependencies)
+- **Self-contained**: Each post can be read on its own
 - **Algebraic**: Structure determines algorithms (Stepanov's insight)
