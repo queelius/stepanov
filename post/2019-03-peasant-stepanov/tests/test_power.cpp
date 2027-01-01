@@ -1,4 +1,9 @@
+#include <stepanov/dual.hpp>
+#include <stepanov/matrix.hpp>
+#include <stepanov/modular.hpp>
+#include <stepanov/polynomial.hpp>
 #include <stepanov/power.hpp>
+#include <stepanov/rational.hpp>
 
 #include <gtest/gtest.h>
 
@@ -33,4 +38,28 @@ TEST(Power, StopsSquaringAtTheLastBit) {
 
 TEST(Power, NegativeExponentThrows) {
     EXPECT_THROW(power(2, -1), std::invalid_argument);
+}
+
+// Every type in the library that can be multiplied works with power.
+template<typename T>
+void expect_power_is_repeated_product(T const& x) {
+    T product = one(x);
+    for (int n = 0; n <= 6; ++n) {
+        EXPECT_EQ(power(x, n), product);
+        product = product * x;
+    }
+    EXPECT_EQ(one(x) * x, x);
+}
+
+TEST(Power, WorksOnEveryTypeInTheLibrary) {
+    using namespace stepanov;
+    expect_power_is_repeated_product(rat<int>(-2, 3));
+    expect_power_is_repeated_product(mod_int<10>(7));
+    expect_power_is_repeated_product(polynomial<int>{1, -1, 2});
+    expect_power_is_repeated_product(matrix<double>{{1, 1}, {1, 0}});
+    expect_power_is_repeated_product(jet<double, 3>::variable(2.0));
+
+    // == on a dual looks only at the value, so check the derivative of x^3.
+    expect_power_is_repeated_product(dual<double>::variable(2.0));
+    EXPECT_EQ(power(dual<double>::variable(2.0), 3).derivative(), 12.0);
 }

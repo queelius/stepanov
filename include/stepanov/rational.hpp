@@ -140,6 +140,10 @@ constexpr rat<T> abs(rat<T> const& r) {
     return r.is_negative() ? -r : r;
 }
 
+/// Lets power() from power.hpp raise a rational to a whole power.
+template<std::signed_integral T>
+constexpr rat<T> one(rat<T> const&) { return rat<T>(1); }
+
 // Common type aliases
 using rational = rat<int>;
 using rational64 = rat<int64_t>;

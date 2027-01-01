@@ -211,6 +211,10 @@ public:
     }
 };
 
+/// Lets power() from power.hpp raise a dual to a whole power.
+template<typename T>
+constexpr dual<T> one(const dual<T>&) { return dual<T>(T(1)); }
+
 /**
  * Convenience function to compute f(x) and f'(x) in one call.
  *
@@ -781,6 +785,10 @@ public:
         return coeffs_[0] != other.coeffs_[0];
     }
 };
+
+/// Lets power() from power.hpp raise a jet to a whole power.
+template<typename T, std::size_t N>
+constexpr jet<T, N> one(const jet<T, N>&) { return jet<T, N>(T(1)); }
 
 // =============================================================================
 // Mathematical functions for jets

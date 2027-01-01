@@ -292,6 +292,12 @@ template <Arithmetic T = double>
     return result;
 }
 
+// The identity that power() from power.hpp starts from, for a square A
+template <Arithmetic T>
+[[nodiscard]] auto one(const matrix<T>& A) -> matrix<T> {
+    return eye<T>(A.rows());
+}
+
 // Create matrix of zeros
 template <Arithmetic T = double>
 [[nodiscard]] auto zeros(std::size_t rows, std::size_t cols) -> matrix<T> {

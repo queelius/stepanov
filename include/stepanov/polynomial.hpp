@@ -379,6 +379,10 @@ polynomial<T> operator*(const polynomial<T>& p, const polynomial<T>& q) {
     return result;
 }
 
+/// Lets power() from power.hpp raise a polynomial to a whole power.
+template<typename T>
+polynomial<T> one(const polynomial<T>&) { return polynomial<T>(T(1)); }
+
 // Scalar operations
 
 template<typename T>
