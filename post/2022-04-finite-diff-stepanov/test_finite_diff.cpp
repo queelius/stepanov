@@ -235,10 +235,9 @@ TEST(FiniteDiffTest, JacobianLinear) {
     // f: R² → R²
     // f(x,y) = [2x + y, x - y]
     // J = [[2, 1], [1, -1]]
-    std::function<std::vector<double>(const std::vector<double>&)> f =
-        [](const std::vector<double>& v) -> std::vector<double> {
-            return {2*v[0] + v[1], v[0] - v[1]};
-        };
+    auto f = [](const std::vector<double>& v) -> std::vector<double> {
+        return {2*v[0] + v[1], v[0] - v[1]};
+    };
 
     std::vector<double> point = {1.0, 1.0};
     auto J = jacobian(f, point);
@@ -256,10 +255,9 @@ TEST(FiniteDiffTest, JacobianNonlinear) {
     // f: R² → R²
     // f(x,y) = [x*y, x²]
     // J = [[y, x], [2x, 0]]
-    std::function<std::vector<double>(const std::vector<double>&)> f =
-        [](const std::vector<double>& v) -> std::vector<double> {
-            return {v[0]*v[1], v[0]*v[0]};
-        };
+    auto f = [](const std::vector<double>& v) -> std::vector<double> {
+        return {v[0]*v[1], v[0]*v[0]};
+    };
 
     std::vector<double> point = {2.0, 3.0};
     auto J = jacobian(f, point);

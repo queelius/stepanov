@@ -25,7 +25,6 @@
 
 #include <cmath>
 #include <concepts>
-#include <functional>
 #include <vector>
 #include <array>
 #include <limits>
@@ -260,12 +259,9 @@ std::vector<std::vector<T>> hessian(F&& f, const std::vector<T>& x,
  * Jacobian matrix for f: Rⁿ → Rᵐ
  * J[i][j] = ∂fᵢ/∂xⱼ
  */
-template<std::floating_point T>
-std::vector<std::vector<T>> jacobian(
-    std::function<std::vector<T>(const std::vector<T>&)> f,
-    const std::vector<T>& x,
-    T h = optimal_h<T>::central)
-{
+template<std::floating_point T, std::invocable<std::vector<T>> F>
+std::vector<std::vector<T>> jacobian(F&& f, const std::vector<T>& x,
+                                     T h = optimal_h<T>::central) {
     std::size_t n = x.size();
     std::vector<T> f_plus, f_minus;
     std::vector<T> x_plus = x, x_minus = x;
