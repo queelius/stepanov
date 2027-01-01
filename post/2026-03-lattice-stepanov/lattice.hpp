@@ -28,6 +28,7 @@
 #include <limits>
 #include <numeric>
 #include <optional>
+#include <stdexcept>
 
 namespace stepanov {
 
@@ -328,7 +329,8 @@ static_assert(BoundedLattice<powerset<64>>);
 ///
 /// For finite lattices, this always terminates. The max_iter
 /// parameter guards against infinite ascending chains (e.g.,
-/// when the lattice is not finite).
+/// when the lattice is not finite). After that many steps it throws
+/// std::runtime_error.
 ///
 template<BoundedLattice L, typename F>
     requires std::invocable<F, L> &&
@@ -340,7 +342,7 @@ L least_fixed_point(F f, std::size_t max_iter = 1000) {
         if (next == x) return x;
         x = next;
     }
-    return x;  // max iterations reached
+    throw std::runtime_error("no fixed point within max_iter steps");
 }
 
 /// Compute the greatest fixed point of a monotone function.
@@ -357,7 +359,7 @@ L greatest_fixed_point(F f, std::size_t max_iter = 1000) {
         if (next == x) return x;
         x = next;
     }
-    return x;  // max iterations reached
+    throw std::runtime_error("no fixed point within max_iter steps");
 }
 
 // =============================================================================

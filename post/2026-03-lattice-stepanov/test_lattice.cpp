@@ -1,4 +1,5 @@
 #include <gtest/gtest.h>
+#include <stdexcept>
 #include "lattice.hpp"
 
 using namespace stepanov;
@@ -430,18 +431,17 @@ TEST(FixedPointTest, DivisorFixedPoint) {
     EXPECT_EQ(fp.value(), 6u);
 }
 
-TEST(FixedPointTest, IntervalWithMaxIter) {
-    // Widening: f(x) = join(x, [0, x.hi()+1])
-    // This would grow without bound on integers, but max_iter stops it.
+TEST(FixedPointTest, NoFixedPointInReachThrows) {
+    // f(x) = join(x, [0, x.hi()+1]) grows without bound, so the interval after
+    // 10 steps, [0, 9], is not an answer.
     auto f = [](interval<int> x) -> interval<int> {
         if (x.is_empty()) return interval<int>(0, 0);
         return join(x, interval<int>(0, x.hi() + 1));
     };
-    auto fp = least_fixed_point<interval<int>>(f, 10);
-    // After 10 iterations from bottom: [0,0], [0,1], ..., [0,9]
-    EXPECT_FALSE(fp.is_empty());
-    EXPECT_EQ(fp.lo(), 0);
-    EXPECT_EQ(fp.hi(), 9);
+    EXPECT_THROW(least_fixed_point<interval<int>>(f, 10), std::runtime_error);
+
+    auto shrink = [](interval<int> x) { return interval<int>(x.lo() + 1, x.hi()); };
+    EXPECT_THROW(greatest_fixed_point<interval<int>>(shrink, 10), std::runtime_error);
 }
 
 TEST(FixedPointTest, GreatestFixedPoint) {

@@ -86,7 +86,7 @@ L least_fixed_point(F f, std::size_t max_iter = 1000) {
         if (next == x) return x;
         x = next;
     }
-    return x;
+    throw std::runtime_error("no fixed point within max_iter steps");
 }
 ```
 
