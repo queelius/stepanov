@@ -221,10 +221,10 @@ TEST(FiniteDiffTest, HessianQuadratic) {
     ASSERT_EQ(H[0].size(), 2);
 
     // Hessian uses second derivatives, which have lower accuracy
-    EXPECT_NEAR(H[0][0], 2.0, 1e-4);  // ∂²f/∂x²
-    EXPECT_NEAR(H[0][1], 2.0, 1e-4);  // ∂²f/∂x∂y
-    EXPECT_NEAR(H[1][0], 2.0, 1e-4);  // ∂²f/∂y∂x (symmetry)
-    EXPECT_NEAR(H[1][1], 6.0, 1e-4);  // ∂²f/∂y²
+    EXPECT_NEAR(H[0][0], 2.0, 5e-6);  // ∂²f/∂x²
+    EXPECT_NEAR(H[0][1], 2.0, 5e-6);  // ∂²f/∂x∂y
+    EXPECT_NEAR(H[1][0], 2.0, 5e-6);  // ∂²f/∂y∂x (symmetry)
+    EXPECT_NEAR(H[1][1], 6.0, 5e-6);  // ∂²f/∂y²
 }
 
 // =============================================================================

@@ -99,6 +99,8 @@ double d2f = second_derivative(f, x);
 double d2f = second_derivative_five_point(f, x);
 ```
 
+Dividing by \(h^2\) makes round-off worse, so the three-point formula needs a larger step: \(h \sim \varepsilon^{1/4}\), good to about 8 digits.
+
 ### Multivariate Functions
 
 ```cpp

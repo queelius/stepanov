@@ -19,6 +19,7 @@
  *   - Forward/backward: h ≈ √ε ≈ 1e-8
  *   - Central:          h ≈ ε^(1/3) ≈ 1e-5
  *   - Five-point:       h ≈ ε^(1/5) ≈ 1e-3
+ *   - Second derivative: h ≈ ε^(1/4) ≈ 1e-4
  *
  * where ε ≈ 2.2e-16 is machine epsilon.
  */
@@ -74,6 +75,10 @@ struct optimal_h {
     // Five-point stencil: error = O(h⁴) + O(ε/h)
     // Optimal: h = ε^(1/5) ≈ 7e-4 for double
     static inline const T five_point = std::pow(eps, T(0.2));
+
+    // Second derivative: error = O(h²) + O(ε/h²), because it divides by h²
+    // Optimal: h = ε^(1/4) ≈ 1.2e-4 for double
+    static inline const T second = std::sqrt(std::sqrt(eps));
 };
 
 // =============================================================================
@@ -128,7 +133,7 @@ T five_point_stencil(F&& f, T x, T h = optimal_h<T>::five_point) {
  * Error: O(h²)
  */
 template<std::floating_point T, ScalarFunction<T> F>
-T second_derivative(F&& f, T x, T h = optimal_h<T>::central) {
+T second_derivative(F&& f, T x, T h = optimal_h<T>::second) {
     return (f(x + h) - T(2)*f(x) + f(x - h)) / (h * h);
 }
 
@@ -219,7 +224,7 @@ T directional_derivative(F&& f, const std::vector<T>& x, const std::vector<T>& v
  */
 template<std::floating_point T, VectorFunction<T> F>
 std::vector<std::vector<T>> hessian(F&& f, const std::vector<T>& x,
-                                     T h = optimal_h<T>::central) {
+                                     T h = optimal_h<T>::second) {
     std::size_t n = x.size();
     std::vector<std::vector<T>> H(n, std::vector<T>(n));
     std::vector<T> x_pp = x, x_pm = x, x_mp = x, x_mm = x;
