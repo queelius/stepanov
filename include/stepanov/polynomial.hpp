@@ -20,7 +20,8 @@
  * auto [quot, rem] = divmod(p, q);
  *
  * // GCD (the key insight: same algorithm as for integers!)
- * auto g = gcd(p, q);  // Should be (x - 1)
+ * // It needs exact coefficients, such as rat<int> from rational.hpp.
+ * auto g = gcd(polynomial<rat<int>>{1, -2, 1}, polynomial<rat<int>>{-1, 1});  // x - 1
  *
  * // Evaluation
  * double val = evaluate(p, 2.0);  // p(2)
@@ -272,6 +273,10 @@ public:
 
     template<typename U>
     friend polynomial<U> operator*(const polynomial<U>& p, const polynomial<U>& q);
+
+    template<typename U>
+        requires field<U>
+    friend std::pair<polynomial<U>, polynomial<U>> divmod(const polynomial<U>&, const polynomial<U>&);
 };
 
 // =============================================================================
@@ -445,8 +450,10 @@ std::pair<polynomial<T>, polynomial<T>> divmod(
 
     T divisor_lc = divisor.leading_coefficient();
     int divisor_deg = divisor.degree();
+    polynomial<T> divisor_rest = divisor;
+    divisor_rest.terms_.pop_back();
 
-    while (!remainder.is_zero() && remainder.degree() >= divisor_deg) {
+    while (remainder.degree() >= divisor_deg) {
         int deg_diff = remainder.degree() - divisor_deg;
         T coef = remainder.leading_coefficient() / divisor_lc;
 
@@ -454,8 +461,10 @@ std::pair<polynomial<T>, polynomial<T>> divmod(
         auto term = polynomial<T>::monomial(coef, deg_diff);
         quotient = quotient + term;
 
-        // Subtract divisor * term from remainder
-        remainder = remainder - divisor * term;
+        // Subtract divisor * term from remainder. The leading terms cancel, so
+        // drop that one by hand: rounding could leave a crumb of it forever.
+        remainder.terms_.pop_back();
+        remainder = remainder - divisor_rest * term;
     }
 
     return {quotient, remainder};
@@ -506,6 +515,11 @@ polynomial<T> operator%(const polynomial<T>& a, const polynomial<T>& b) {
 // Greatest Common Divisor
 // =============================================================================
 
+/// A field that does not round, such as rat<int> or mod_int<p>. Euclid's
+/// algorithm stops at a remainder of exactly zero, and rounding hides it.
+template<typename T>
+concept exact_field = field<T> && !std::floating_point<T>;
+
 /**
  * GCD of two polynomials using Euclidean algorithm.
  *
@@ -515,7 +529,7 @@ polynomial<T> operator%(const polynomial<T>& a, const polynomial<T>& b) {
  * @return GCD (monic polynomial if coefficients are from a field)
  */
 template<typename T>
-    requires field<T>
+    requires exact_field<T>
 polynomial<T> gcd(polynomial<T> a, polynomial<T> b) {
     while (!b.is_zero()) {
         polynomial<T> r = remainder(a, b);
@@ -542,7 +556,7 @@ polynomial<T> gcd(polynomial<T> a, polynomial<T> b) {
  * @return Tuple (gcd, s, t) where gcd = a*s + b*t
  */
 template<typename T>
-    requires field<T>
+    requires exact_field<T>
 std::tuple<polynomial<T>, polynomial<T>, polynomial<T>>
 extended_gcd(polynomial<T> a, polynomial<T> b) {
     polynomial<T> old_r = a, r = b;
@@ -578,7 +592,7 @@ extended_gcd(polynomial<T> a, polynomial<T> b) {
  * lcm(a, b) = a * b / gcd(a, b)
  */
 template<typename T>
-    requires field<T>
+    requires exact_field<T>
 polynomial<T> lcm(const polynomial<T>& a, const polynomial<T>& b) {
     if (a.is_zero() || b.is_zero()) {
         return polynomial<T>{};
@@ -594,7 +608,7 @@ polynomial<T> lcm(const polynomial<T>& a, const polynomial<T>& b) {
  * Check if a divides b (i.e., b % a == 0).
  */
 template<typename T>
-    requires field<T>
+    requires exact_field<T>
 bool divides(const polynomial<T>& a, const polynomial<T>& b) {
     if (a.is_zero()) return b.is_zero();
     return remainder(b, a).is_zero();

@@ -24,8 +24,9 @@ concept ring = std::equality_comparable<T> && requires(T a, T b) {
 };
 
 /// A ring with division. Rationals and mod_int<p> for a prime p are fields.
+/// Built-in integers are not: 3 / 2 is 1, and 1 * 2 is not 3.
 template<typename T>
-concept field = ring<T> && requires(T a, T b) {
+concept field = ring<T> && !std::integral<T> && requires(T a, T b) {
     { a / b } -> std::convertible_to<T>;
 };
 

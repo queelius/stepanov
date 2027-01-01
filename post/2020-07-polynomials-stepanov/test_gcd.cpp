@@ -6,26 +6,22 @@
  */
 
 #include <stepanov/polynomial.hpp>
+#include <stepanov/rational.hpp>
 
 #include <gtest/gtest.h>
-#include <cmath>
 
 using namespace stepanov;
 
-constexpr double tol = 1e-10;
+using poly = polynomial<rat<long long>>;
 
 // Helper to check if two polynomials are scalar multiples of each other
-bool are_associates(const polynomial<double>& p, const polynomial<double>& q) {
+bool are_associates(const poly& p, const poly& q) {
     if (p.is_zero() && q.is_zero()) return true;
     if (p.is_zero() || q.is_zero()) return false;
     if (p.degree() != q.degree()) return false;
 
     // Check if q = c * p for some constant c
-    double c = q.leading_coefficient() / p.leading_coefficient();
-    for (const auto& [deg, coef] : p) {
-        if (std::abs(q[deg] - c * coef) > tol) return false;
-    }
-    return true;
+    return p * q.leading_coefficient() == q * p.leading_coefficient();
 }
 
 // =============================================================================
@@ -34,8 +30,8 @@ bool are_associates(const polynomial<double>& p, const polynomial<double>& q) {
 
 TEST(GCDTest, CoprimePairLinear) {
     // gcd(x, x+1) = 1 (coprime)
-    auto x = polynomial<double>::x();
-    auto x_plus_1 = x + polynomial<double>{1.0};
+    auto x = poly::x();
+    auto x_plus_1 = x + poly{1};
 
     auto g = gcd(x, x_plus_1);
 
@@ -47,14 +43,14 @@ TEST(GCDTest, CommonLinearFactor) {
     // q = (x-1)(x+2) = x^2 + x - 2
     // gcd = x - 1
 
-    polynomial<double> p{-1.0, 0.0, 1.0};     // x^2 - 1
-    polynomial<double> q{-2.0, 1.0, 1.0};     // x^2 + x - 2
+    poly p{-1, 0, 1};     // x^2 - 1
+    poly q{-2, 1, 1};     // x^2 + x - 2
 
     auto g = gcd(p, q);
 
     // g should be monic (x - 1), i.e., degree 1 with leading coef 1
     EXPECT_EQ(g.degree(), 1);
-    EXPECT_NEAR(g.leading_coefficient(), 1.0, tol);
+    EXPECT_EQ(g.leading_coefficient(), 1);
     // Check that g divides both p and q
     EXPECT_TRUE(remainder(p, g).is_zero());
     EXPECT_TRUE(remainder(q, g).is_zero());
@@ -65,7 +61,7 @@ TEST(GCDTest, PolynomialAndItsDerivative) {
     // p' = 2x - 2 = 2(x-1)
     // gcd(p, p') = x - 1 (the repeated root)
 
-    polynomial<double> p{1.0, -2.0, 1.0};     // (x-1)^2
+    poly p{1, -2, 1};     // (x-1)^2
     auto dp = derivative(p);                   // 2x - 2
 
     auto g = gcd(p, dp);
@@ -77,8 +73,8 @@ TEST(GCDTest, PolynomialAndItsDerivative) {
 }
 
 TEST(GCDTest, GCDWithZero) {
-    polynomial<double> p{1.0, 2.0, 1.0};
-    polynomial<double> zero;
+    poly p{1, 2, 1};
+    poly zero;
 
     auto g1 = gcd(p, zero);
     auto g2 = gcd(zero, p);
@@ -95,8 +91,8 @@ TEST(GCDTest, IntegerAnalogy) {
     // x^2 - 1 = (x-1)(x+1)
     // gcd = x^2 - 1
 
-    polynomial<double> p{0.0, -1.0, 0.0, 1.0};  // x^3 - x
-    polynomial<double> q{-1.0, 0.0, 1.0};       // x^2 - 1
+    poly p{0, -1, 0, 1};  // x^3 - x
+    poly q{-1, 0, 1};       // x^2 - 1
 
     auto g = gcd(p, q);
 
@@ -112,8 +108,8 @@ TEST(GCDTest, IntegerAnalogy) {
 TEST(ExtendedGCDTest, BezoutIdentity) {
     // Verify: gcd(a, b) = a*s + b*t
 
-    polynomial<double> a{-1.0, 0.0, 1.0};     // x^2 - 1
-    polynomial<double> b{-2.0, 1.0, 1.0};     // x^2 + x - 2
+    poly a{-1, 0, 1};     // x^2 - 1
+    poly b{-2, 1, 1};     // x^2 + x - 2
 
     auto [g, s, t] = extended_gcd(a, b);
 
@@ -127,8 +123,8 @@ TEST(ExtendedGCDTest, BezoutIdentity) {
 TEST(ExtendedGCDTest, CoprimePair) {
     // For coprime polynomials, gcd = 1 and we get Bezout coefficients
 
-    auto x = polynomial<double>::x();
-    auto x_plus_1 = x + polynomial<double>{1.0};
+    auto x = poly::x();
+    auto x_plus_1 = x + poly{1};
 
     auto [g, s, t] = extended_gcd(x, x_plus_1);
 
@@ -147,8 +143,8 @@ TEST(LCMTest, CommonFactor) {
     // p = (x-1)(x+1), q = (x-1)(x+2)
     // lcm = (x-1)(x+1)(x+2)
 
-    polynomial<double> p{-1.0, 0.0, 1.0};     // (x-1)(x+1)
-    polynomial<double> q{-2.0, 1.0, 1.0};     // (x-1)(x+2)
+    poly p{-1, 0, 1};     // (x-1)(x+1)
+    poly q{-2, 1, 1};     // (x-1)(x+2)
 
     auto l = lcm(p, q);
 
@@ -163,8 +159,8 @@ TEST(LCMTest, CommonFactor) {
 TEST(LCMTest, RelationWithGCD) {
     // lcm(p, q) * gcd(p, q) = p * q (up to units)
 
-    polynomial<double> p{-1.0, 0.0, 1.0};     // x^2 - 1
-    polynomial<double> q{-2.0, 1.0, 1.0};     // x^2 + x - 2
+    poly p{-1, 0, 1};     // x^2 - 1
+    poly q{-2, 1, 1};     // x^2 + x - 2
 
     auto g = gcd(p, q);
     auto l = lcm(p, q);
@@ -181,21 +177,21 @@ TEST(LCMTest, RelationWithGCD) {
 // =============================================================================
 
 TEST(DivisibilityTest, ExactDivision) {
-    polynomial<double> p{-1.0, 0.0, 1.0};  // x^2 - 1
-    polynomial<double> q{-1.0, 1.0};       // x - 1
+    poly p{-1, 0, 1};  // x^2 - 1
+    poly q{-1, 1};       // x - 1
 
     EXPECT_TRUE(divides(q, p));  // (x-1) divides (x^2-1)
     EXPECT_FALSE(divides(p, q)); // (x^2-1) does not divide (x-1)
 }
 
 TEST(DivisibilityTest, SelfDivision) {
-    polynomial<double> p{1.0, 2.0, 3.0};
+    poly p{1, 2, 3};
     EXPECT_TRUE(divides(p, p));
 }
 
 TEST(DivisibilityTest, ConstantDivision) {
-    polynomial<double> p{2.0, 4.0, 6.0};
-    polynomial<double> two{2.0};
+    poly p{2, 4, 6};
+    poly two{2};
 
     EXPECT_TRUE(divides(two, p));  // 2 divides all coefficients
 }
@@ -214,11 +210,11 @@ TEST(InsightTest, EuclideanAlgorithmStructure) {
     // - Polynomials: norm(p) = degree(p), and degree(a % b) < degree(b)
 
     // Let's verify the degree decreases at each step
-    polynomial<double> a{1.0, 0.0, 0.0, 0.0, 1.0};  // x^4 + 1
-    polynomial<double> b{1.0, 0.0, 1.0};            // x^2 + 1
+    poly a{1, 0, 0, 0, 1};  // x^4 + 1
+    poly b{1, 0, 1};            // x^2 + 1
 
     int prev_deg = b.degree();
-    polynomial<double> r = remainder(a, b);
+    poly r = remainder(a, b);
 
     while (!r.is_zero()) {
         // The key property: degree strictly decreases
@@ -229,4 +225,36 @@ TEST(InsightTest, EuclideanAlgorithmStructure) {
         b = r;
         r = remainder(a, b);
     }
+}
+
+// =============================================================================
+// Coefficients that round
+// =============================================================================
+
+// A double remainder can keep a crumb where the leading terms should cancel.
+// Each division must still end, with a remainder of smaller degree.
+TEST(RoundingTest, DivisionOfDoublesEnds) {
+    using real = polynomial<double>;
+    auto root = [](double r) { return real{-r, 1.0}; };
+    real a = root(0.3) * root(-0.6) * root(-0.1) * root(0.5);
+    real b = root(0.3) * root(0.9) * root(0.5);
+
+    while (!b.is_zero()) {
+        real r = remainder(a, b);
+        ASSERT_LT(r.degree(), b.degree());
+        a = b;
+        b = r;
+    }
+}
+
+// Euclid's algorithm needs exact division. Doubles round and integers truncate,
+// so the compiler refuses both, and fractions find the shared roots.
+template<typename T>
+concept has_gcd = requires(polynomial<T> p) { gcd(p, p); };
+static_assert(has_gcd<rat<int>> && !has_gcd<double> && !has_gcd<int>);
+
+TEST(RoundingTest, FractionsFindSharedRoots) {
+    auto root = [](long long tenths) { return poly{rat<long long>(-tenths, 10), 1}; };
+    EXPECT_EQ(gcd(root(3) * root(-6) * root(-1) * root(5), root(3) * root(9) * root(5)),
+              root(3) * root(5));
 }

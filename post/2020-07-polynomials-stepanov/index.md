@@ -44,24 +44,25 @@ E gcd(E a, E b) {
 
 ```cpp
 #include <stepanov/polynomial.hpp>
+#include <stepanov/rational.hpp>
 #include <iostream>
 
 using namespace stepanov;
 
 int main() {
-    // Create polynomial x^2 - 1 = (x-1)(x+1)
-    auto p = polynomial<double>{-1, 0, 1};
+    // Create polynomial x^2 - 1 = (x-1)(x+1), with exact fractions
+    auto p = polynomial<rational>{-1, 0, 1};
 
     // Create polynomial x^3 - 1 = (x-1)(x^2+x+1)
-    auto q = polynomial<double>{-1, 0, 0, 1};
+    auto q = polynomial<rational>{-1, 0, 0, 1};
 
     // GCD should be (x - 1)
     auto g = gcd(p, q);
 
     std::cout << "gcd(x^2-1, x^3-1) has degree " << g.degree() << "\n";  // 1
 
-    // Find roots of x^2 - 1
-    auto roots = find_roots(p, -10.0, 10.0);
+    // Find roots of x^2 - 1, now with doubles
+    auto roots = find_roots(polynomial<double>{-1, 0, 1}, -10.0, 10.0);
     for (double r : roots) {
         std::cout << "Root: " << r << "\n";  // -1 and 1
     }
@@ -98,6 +99,8 @@ auto rem_only = p % q;
 ```
 
 ### GCD and Related
+
+These need coefficients that divide exactly, such as `rational`. Rounding hides the zero remainder that the algorithm stops at.
 
 ```cpp
 auto g = gcd(p, q);                    // Greatest common divisor
