@@ -22,6 +22,8 @@
 #include <compare>
 #include <cstdint>
 #include <ostream>
+#include <stdexcept>
+#include <utility>
 
 namespace stepanov {
 
@@ -41,9 +43,11 @@ struct mod_int {
     constexpr mod_int(int64_t x) : v(normalize(x)) {}
 
     // Arithmetic
-    constexpr mod_int operator+(mod_int rhs) const { return mod_int(v + rhs.v); }
+    constexpr mod_int operator+(mod_int rhs) const { return mod_int(v - (N - rhs.v)); }
     constexpr mod_int operator-(mod_int rhs) const { return mod_int(v - rhs.v); }
-    constexpr mod_int operator*(mod_int rhs) const { return mod_int(v * rhs.v); }
+    constexpr mod_int operator*(mod_int rhs) const {
+        return mod_int(static_cast<int64_t>(static_cast<__int128>(v) * rhs.v % N));
+    }
     constexpr mod_int operator-() const { return mod_int(-v); }
 
     constexpr mod_int& operator+=(mod_int rhs) { return *this = *this + rhs; }
@@ -60,13 +64,21 @@ struct mod_int {
         return power(*this, exp);
     }
 
-    // Multiplicative inverse (requires gcd(v, N) = 1)
-    // Uses Fermat's little theorem when N is prime: a^(-1) = a^(N-2)
+    // Multiplicative inverse, by Euclid's algorithm. Each r is t * v modulo N,
+    // so if the last r is 1, its t is the inverse. Otherwise v and N share a
+    // factor, there is no inverse, and it throws std::domain_error.
     constexpr mod_int inverse() const {
-        return pow(N - 2);
+        int64_t r = N, next_r = v, t = 0, next_t = 1;
+        while (next_r != 0) {
+            int64_t q = r / next_r;
+            r = std::exchange(next_r, r - q * next_r);
+            t = std::exchange(next_t, t - q * next_t);
+        }
+        if (r != 1) throw std::domain_error("mod_int: no inverse");
+        return mod_int(t);
     }
 
-    // Division (only valid when N is prime and rhs != 0)
+    // Division. Throws if rhs has no inverse.
     constexpr mod_int operator/(mod_int rhs) const {
         return *this * rhs.inverse();
     }

@@ -116,6 +116,20 @@ TEST(ModIntTest, Inverse) {
     }
 }
 
+TEST(ModIntTest, InverseForAnyModulus) {
+    EXPECT_EQ(mod_int<10>(3).inverse(), 7);
+    EXPECT_EQ(mod_int<10>(3).pow(-2), 9);
+    EXPECT_THROW(mod_int<10>(4).inverse(), std::domain_error);  // 4 and 10 share 2
+    EXPECT_THROW(mod_int<7>(1) / mod_int<7>(0), std::domain_error);
+}
+
+TEST(ModIntTest, LargeModulusDoesNotOverflow) {
+    using big = mod_int<9223372036854775783>;  // the largest prime below 2^63
+    EXPECT_EQ(big(-1) + big(-1), -2);
+    EXPECT_EQ(big(-2) * big(-3), 6);
+    EXPECT_EQ(big(-2) * big(-2).inverse(), 1);
+}
+
 TEST(ModIntTest, Division) {
     mod_int<7> a(3), b(2);
     // 3 / 2 ≡ 3 * 4 ≡ 12 ≡ 5 (mod 7) since 2 * 4 ≡ 1
