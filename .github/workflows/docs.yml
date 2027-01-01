@@ -35,6 +35,8 @@ jobs:
         run: |
           mkdir -p docs/post
           cp -r post/*-stepanov/ docs/post/
+          # Its address before 2.0, which people have links to.
+          cp include/stepanov/interval.hpp docs/post/2019-12-intervals-stepanov/intervals.hpp
 
       - name: Build MkDocs
         run: mkdocs build
