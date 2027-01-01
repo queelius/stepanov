@@ -100,10 +100,10 @@ Each is `#include <stepanov/NAME.hpp>`, in namespace `stepanov`.
 | Header | What it gives you | Explained in |
 |--------|-------------------|--------------|
 | `power` | `x` to the `n` for anything with `*` and an identity | [One Algorithm, Infinite Powers](post/2019-03-peasant-stepanov/index.md) |
-| `modular` | `mod_int<N>`, integers modulo a compile-time N | [Modular Arithmetic as Rings](post/2019-06-modular-stepanov/index.md) |
-| `prime` | Miller-Rabin primality test with an error bound (GCC or Clang, 64-bit) | [Is It Prime?](post/2019-09-miller-rabin-stepanov/index.md) |
+| `modular` | `mod_int<N>`, integers modulo a compile-time N (GCC or Clang, 64-bit) | [Modular Arithmetic as Rings](post/2019-06-modular-stepanov/index.md) |
+| `prime` | Exact primality test for 64-bit integers, and Miller-Rabin with an error bound (GCC or Clang, 64-bit) | [Is It Prime?](post/2019-09-miller-rabin-stepanov/index.md) |
 | `interval` | `interval<T>` and `disjoint_intervals<T>`, a Boolean algebra of sets | [Disjoint Intervals](post/2019-12-intervals-stepanov/index.md) |
-| `rational` | `rat<T>`, exact fractions | [Exact Rational Arithmetic](post/2020-02-rational-stepanov/index.md) |
+| `rational` | `rat<T>`, exact fractions that throw on overflow (GCC or Clang, 64-bit) | [Exact Rational Arithmetic](post/2020-02-rational-stepanov/index.md) |
 | `polynomial` | Sparse polynomials: division, GCD, evaluation, roots | [Polynomials as Euclidean Domains](post/2020-07-polynomials-stepanov/index.md) |
 | `matrix` | `matrix<T>` with LU, solve, inverse, determinant and Cholesky | [Teaching Linear Algebra](post/2021-03-elementa-stepanov/index.md) |
 | `dual` | `dual<T>` and Taylor jets: derivatives in forward mode | [Forward-Mode Automatic Differentiation](post/2021-09-dual-stepanov/index.md) |

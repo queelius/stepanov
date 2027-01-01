@@ -2,6 +2,8 @@
 
 #include <gtest/gtest.h>
 
+#include <limits>
+
 using namespace stepanov;
 
 // =============================================================================
@@ -225,4 +227,26 @@ TEST(RationalTest, Distributivity) {
     rat<int> b(2, 3);
     rat<int> c(3, 4);
     EXPECT_EQ(a * (b + c), a * b + a * c);
+}
+
+// =============================================================================
+// Near the limits of T
+// =============================================================================
+
+TEST(RationalTest, CommonFactorsDoNotOverflow) {
+    // Each answer fits in an int, but the product of the denominators does not.
+    EXPECT_EQ(rat<int>(1, 65536) + rat<int>(1, 65536), rat<int>(1, 32768));
+    EXPECT_EQ(rat<int>(3, 65536) - rat<int>(1, 65536), rat<int>(1, 32768));
+    EXPECT_EQ(rat<int>(65536, 3) * rat<int>(3, 65536), rat<int>(1));
+    EXPECT_EQ(rat<int>(65536, 3) / rat<int>(65536, 3), rat<int>(1));
+    EXPECT_LT(rat<int>(1, 2000000000), rat<int>(2000000000));
+}
+
+TEST(RationalTest, OverflowThrows) {
+    constexpr int most = std::numeric_limits<int>::max(), least = std::numeric_limits<int>::min();
+    EXPECT_THROW(rat<int>(1, 65536) * rat<int>(1, 65536), std::overflow_error);
+    EXPECT_THROW(rat<int>(most) + rat<int>(1), std::overflow_error);
+    EXPECT_THROW(mediant(rat<int>(most), rat<int>(1)), std::overflow_error);
+    EXPECT_EQ(rat<int>(least, 2), rat<int>(least / 2));
+    EXPECT_THROW(-rat<int>(least), std::overflow_error);
 }
