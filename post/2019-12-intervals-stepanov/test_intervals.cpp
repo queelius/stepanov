@@ -12,7 +12,7 @@
 // touch, so on their own they miss mistakes about open ends. The random sets
 // in layer 4 touch often, and that is where such mistakes show up.
 
-#include "intervals.hpp"
+#include <stepanov/interval.hpp>
 
 #include <gtest/gtest.h>
 

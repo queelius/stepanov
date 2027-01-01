@@ -125,7 +125,7 @@ So the punchline is:
 
 ## The Code in One Page
 
-The full implementation is `intervals.hpp` in this post's directory. It is around 180 lines, including comments. The key pieces:
+The full implementation is `include/stepanov/interval.hpp` in the [stepanov repository](https://github.com/queelius/stepanov). It is around 180 lines, including comments. The key pieces:
 
 ```cpp
 // Two optional endpoints and two bits of openness.
