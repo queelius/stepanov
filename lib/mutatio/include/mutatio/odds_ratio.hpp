@@ -1,7 +1,7 @@
 /**
  * @file odds_ratio.hpp
  * @brief Odds-Ratio Transform - Bayesian Computation Without Normalization
- * @author CBT Framework Contributors
+ * @author Alexander Towell
  * @date 2024
  * 
  * @details

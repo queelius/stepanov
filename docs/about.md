@@ -8,7 +8,7 @@ This project is a collection of pedagogical blog posts exploring generic program
 
 - Blog: [metafunctor.com](https://metafunctor.com)
 - GitHub: [github.com/queelius](https://github.com/queelius)
-- Email: [queelius@gmail.com](mailto:queelius@gmail.com)
+- Email: [lex@metafunctor.com](mailto:lex@metafunctor.com)
 
 ## Repository
 

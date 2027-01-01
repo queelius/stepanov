@@ -1,7 +1,7 @@
 /**
  * @file logarithmic.hpp
  * @brief Logarithmic Transform - The Canonical Computational Basis Transform
- * @author CBT Framework Contributors
+ * @author Alexander Towell
  * @date 2024
  * 
  * @details

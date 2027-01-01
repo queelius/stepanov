@@ -38,7 +38,7 @@ With CMake, fetch it:
 include(FetchContent)
 FetchContent_Declare(stepanov
     GIT_REPOSITORY https://github.com/queelius/stepanov
-    GIT_TAG main)
+    GIT_TAG v2.0.0)
 FetchContent_MakeAvailable(stepanov)
 target_link_libraries(my_program PRIVATE stepanov::stepanov)
 ```
@@ -153,10 +153,8 @@ limes, alea, alga and the older copies of elementa, gradator and polynomials are
 
 ## Author
 
-**Alex Towell**, [metafunctor.com](https://metafunctor.com), [queelius@gmail.com](mailto:queelius@gmail.com)
+**Alex Towell**, [metafunctor.com](https://metafunctor.com), [lex@metafunctor.com](mailto:lex@metafunctor.com)
 
 ## License
 
-MIT
-
-**Not settled yet.** This page says MIT, but the [LICENSE](LICENSE) file is GPL-3.0.
+[MIT](LICENSE). Releases before 2.0 came with the GPL-3.0.
