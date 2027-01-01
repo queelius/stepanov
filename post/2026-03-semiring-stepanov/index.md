@@ -134,18 +134,12 @@ The individual matrix powers use the same repeated-squaring algorithm from the p
 
 ```cpp
 template<Semiring S, std::size_t N>
-constexpr matrix<S, N> power(matrix<S, N> base, std::size_t exp) {
-    auto result = matrix<S, N>::identity();
-    while (exp > 0) {
-        if (exp & 1) result = result * base;
-        base = base * base;
-        exp >>= 1;
-    }
-    return result;
-}
+constexpr matrix<S, N> one(const matrix<S, N>&) { return matrix<S, N>::identity(); }
+
+auto a3 = power(adj, 3);  // the power() from the peasant post
 ```
 
-Same algorithm. Richer algebraic structure. The power function does not know whether it is computing reachability, shortest paths, or path counts. It only knows it has a semiring.
+Same algorithm. Richer algebraic structure. The power function does not know whether it is computing reachability, shortest paths, or path counts. It only knows it has a monoid: matrices with a product and an identity.
 
 ## Example
 

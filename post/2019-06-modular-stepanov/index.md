@@ -103,13 +103,8 @@ The power function uses the same peasant algorithm from elsewhere:
 
 ```cpp
 constexpr mod_int pow(int64_t exp) const {
-    mod_int result(1), base = *this;
-    while (exp > 0) {
-        if (exp & 1) result *= base;
-        base *= base;
-        exp >>= 1;
-    }
-    return result;
+    if (exp < 0) return inverse().pow(-exp);
+    return power(*this, exp);  // power() from the peasant post
 }
 ```
 
@@ -139,7 +134,7 @@ constexpr mod_int<N> half(mod_int<N> x) {
 }
 ```
 
-Now generic `power()` and `product()` work with modular integers.
+Now generic `power()` works with modular integers.
 
 ## Why Compile-Time Modulus?
 

@@ -13,9 +13,10 @@
  */
 
 #include <vector>
-#include <compare>
 #include <algorithm>
 #include <cstdint>
+#include <initializer_list>
+#include <utility>
 
 namespace peasant::examples {
 
@@ -43,7 +44,6 @@ struct poly {
     }
 
     bool operator==(poly const& o) const { return coeffs == o.coeffs; }
-    auto operator<=>(poly const& o) const { return coeffs <=> o.coeffs; }
 
     // Addition
     poly operator+(poly const& o) const {
@@ -98,16 +98,8 @@ struct poly {
     }
 };
 
-// ADL functions
-template<typename T> poly<T> zero(poly<T>) { return poly<T>{T{0}}; }
+// What power() needs besides operator*
 template<typename T> poly<T> one(poly<T>)  { return poly<T>{T{1}}; }
-
-template<typename T> poly<T> twice(poly<T> const& p) { return p * p; }
-template<typename T> poly<T> half(poly<T> const& p)  { return p; }
-template<typename T> bool even(poly<T> const&)       { return true; }
-
-template<typename T> poly<T> increment(poly<T> const& p) { return p; }
-template<typename T> poly<T> decrement(poly<T> const& p) { return p; }
 
 // Factory: (1 + x) - raising this to power n gives binomial coefficients
 template<typename T = int64_t>

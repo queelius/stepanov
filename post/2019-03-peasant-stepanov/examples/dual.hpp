@@ -16,7 +16,6 @@
  * This is forward-mode automatic differentiation via pure algebra.
  */
 
-#include <compare>
 #include <cmath>
 
 namespace peasant::examples {
@@ -31,7 +30,6 @@ struct dual {
     constexpr dual(T v, T d) : val{v}, deriv{d} {}
 
     constexpr bool operator==(dual const&) const = default;
-    constexpr auto operator<=>(dual const&) const = default;
 
     constexpr dual operator+(dual o) const {
         return {val + o.val, deriv + o.deriv};
@@ -59,16 +57,8 @@ struct dual {
     }
 };
 
-// ADL functions
-template<typename T> constexpr dual<T> zero(dual<T>) { return {T{0}, T{0}}; }
+// What power() needs besides operator*
 template<typename T> constexpr dual<T> one(dual<T>)  { return {T{1}, T{0}}; }
-
-template<typename T> constexpr dual<T> twice(dual<T> const& d) { return d * d; }
-template<typename T> constexpr dual<T> half(dual<T> const& d)  { return d; }
-template<typename T> constexpr bool even(dual<T> const&)       { return true; }
-
-template<typename T> constexpr dual<T> increment(dual<T> const& d) { return d; }
-template<typename T> constexpr dual<T> decrement(dual<T> const& d) { return d; }
 
 // Factory: Create a dual number representing "x" with derivative 1
 // Use this as input to get automatic differentiation

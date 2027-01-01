@@ -12,7 +12,6 @@
 
 #include <array>
 #include <cstddef>
-#include <compare>
 
 namespace peasant::examples {
 
@@ -21,7 +20,6 @@ struct perm {
     std::array<size_t, N> p;  // p[i] = where i goes
 
     constexpr bool operator==(perm const&) const = default;
-    constexpr auto operator<=>(perm const&) const = default;
 
     // Composition: (σ ∘ τ)(i) = σ(τ(i))
     constexpr perm operator*(perm const& other) const {
@@ -31,10 +29,6 @@ struct perm {
         }
         return result;
     }
-
-    // For the algebraic requirements (not meaningful for permutations)
-    constexpr perm operator+(perm const& other) const { return *this * other; }
-    constexpr perm operator-() const { return inverse(); }
 
     // Inverse permutation
     constexpr perm inverse() const {
@@ -57,16 +51,8 @@ constexpr perm<N> identity_perm() {
     return result;
 }
 
-// ADL functions
-template<size_t N> constexpr perm<N> zero(perm<N>) { return identity_perm<N>(); }
+// What power() needs besides operator*
 template<size_t N> constexpr perm<N> one(perm<N>)  { return identity_perm<N>(); }
-
-template<size_t N> constexpr perm<N> twice(perm<N> const& p) { return p * p; }
-template<size_t N> constexpr perm<N> half(perm<N> const& p)  { return p; }  // Not meaningful
-template<size_t N> constexpr bool even(perm<N> const&) { return true; }     // Force multiply path
-
-template<size_t N> constexpr perm<N> increment(perm<N> const& p) { return p; }
-template<size_t N> constexpr perm<N> decrement(perm<N> const& p) { return p; }
 
 // Example: a simple rotation
 template<size_t N>

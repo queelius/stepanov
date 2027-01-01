@@ -20,8 +20,10 @@
  * - Lucas: a(n) = a(n-1) + a(n-2), coeffs = {1, 1} (different initial values)
  */
 
+#include <stepanov/power.hpp>
+
 #include <array>
-#include <compare>
+#include <cstddef>
 #include <cstdint>
 
 namespace peasant::examples {
@@ -31,7 +33,6 @@ struct companion {
     std::array<std::array<T, K>, K> m;
 
     constexpr bool operator==(companion const&) const = default;
-    constexpr auto operator<=>(companion const&) const = default;
 
     // Matrix multiplication
     constexpr companion operator*(companion const& o) const {
@@ -47,10 +48,6 @@ struct companion {
         }
         return result;
     }
-
-    // Required for algebraic concept
-    constexpr companion operator+(companion const& o) const { return *this * o; }
-    constexpr companion operator-() const { return *this; }
 
     // Apply to a state vector, return a(n) (the top element)
     constexpr T apply(std::array<T, K> const& state) const {
@@ -72,27 +69,9 @@ constexpr companion<K, T> identity_companion() {
     return result;
 }
 
-// ADL functions
-template<size_t K, typename T>
-constexpr companion<K, T> zero(companion<K, T>) { return identity_companion<K, T>(); }
-
+// What power() needs besides operator*
 template<size_t K, typename T>
 constexpr companion<K, T> one(companion<K, T>) { return identity_companion<K, T>(); }
-
-template<size_t K, typename T>
-constexpr companion<K, T> twice(companion<K, T> const& c) { return c * c; }
-
-template<size_t K, typename T>
-constexpr companion<K, T> half(companion<K, T> const& c) { return c; }
-
-template<size_t K, typename T>
-constexpr bool even(companion<K, T> const&) { return true; }
-
-template<size_t K, typename T>
-constexpr companion<K, T> increment(companion<K, T> const& c) { return c; }
-
-template<size_t K, typename T>
-constexpr companion<K, T> decrement(companion<K, T> const& c) { return c; }
 
 // Factory: Create companion matrix from recurrence coefficients
 // For a(n) = c₁*a(n-1) + c₂*a(n-2) + ... + cₖ*a(n-k)
@@ -140,18 +119,7 @@ T compute_term(companion<K, T> const& mat, std::array<T, K> const& initial, int6
     if (n < 0) return T{0};
     if (n < static_cast<int64_t>(K)) return initial[K - 1 - static_cast<size_t>(n)];
 
-    // Compute mat^(n-K+1) using repeated squaring
-    companion<K, T> result = identity_companion<K, T>();
-    companion<K, T> base = mat;
-    int64_t exp = n - static_cast<int64_t>(K) + 1;
-
-    while (exp > 0) {
-        if (exp & 1) result = result * base;
-        base = base * base;
-        exp >>= 1;
-    }
-
-    return result.apply(initial);
+    return stepanov::power(mat, n - static_cast<int64_t>(K) + 1).apply(initial);
 }
 
 } // namespace peasant::examples

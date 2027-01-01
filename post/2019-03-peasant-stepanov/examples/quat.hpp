@@ -17,7 +17,6 @@
  * Note: a*b ≠ b*a in general - this is the first non-commutative example!
  */
 
-#include <compare>
 #include <cmath>
 
 namespace peasant::examples {
@@ -30,7 +29,6 @@ struct quat {
     constexpr quat(T w_, T x_, T y_, T z_) : w{w_}, x{x_}, y{y_}, z{z_} {}
 
     constexpr bool operator==(quat const&) const = default;
-    constexpr auto operator<=>(quat const&) const = default;
 
     constexpr quat operator+(quat const& o) const {
         return {w + o.w, x + o.x, y + o.y, z + o.z};
@@ -84,16 +82,8 @@ struct quat {
     }
 };
 
-// ADL functions
-template<typename T> constexpr quat<T> zero(quat<T>) { return {T{1}, T{0}, T{0}, T{0}}; }
+// What power() needs besides operator*
 template<typename T> constexpr quat<T> one(quat<T>)  { return {T{1}, T{0}, T{0}, T{0}}; }  // Identity
-
-template<typename T> constexpr quat<T> twice(quat<T> const& q) { return q * q; }
-template<typename T> constexpr quat<T> half(quat<T> const& q)  { return q; }
-template<typename T> constexpr bool even(quat<T> const&)       { return true; }
-
-template<typename T> constexpr quat<T> increment(quat<T> const& q) { return q; }
-template<typename T> constexpr quat<T> decrement(quat<T> const& q) { return q; }
 
 // Factory: Rotation around axis (ax, ay, az) by angle theta
 // The axis should be normalized

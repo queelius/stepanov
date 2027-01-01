@@ -18,7 +18,6 @@
  * The "unit circle" is actually a hyperbola: a² - b² = 1
  */
 
-#include <compare>
 #include <cmath>
 
 namespace peasant::examples {
@@ -31,7 +30,6 @@ struct split_complex {
     constexpr split_complex(T a_, T b_) : a{a_}, b{b_} {}
 
     constexpr bool operator==(split_complex const&) const = default;
-    constexpr auto operator<=>(split_complex const&) const = default;
 
     constexpr split_complex operator+(split_complex const& o) const {
         return {a + o.a, b + o.b};
@@ -70,16 +68,8 @@ struct split_complex {
     }
 };
 
-// ADL functions
-template<typename T> constexpr split_complex<T> zero(split_complex<T>) { return {T{1}, T{0}}; }
+// What power() needs besides operator*
 template<typename T> constexpr split_complex<T> one(split_complex<T>)  { return {T{1}, T{0}}; }
-
-template<typename T> constexpr split_complex<T> twice(split_complex<T> const& s) { return s * s; }
-template<typename T> constexpr split_complex<T> half(split_complex<T> const& s)  { return s; }
-template<typename T> constexpr bool even(split_complex<T> const&)                { return true; }
-
-template<typename T> constexpr split_complex<T> increment(split_complex<T> const& s) { return s; }
-template<typename T> constexpr split_complex<T> decrement(split_complex<T> const& s) { return s; }
 
 // Factory: Hyperbolic rotation by angle φ
 // Like exp(jφ) = cosh(φ) + j*sinh(φ)

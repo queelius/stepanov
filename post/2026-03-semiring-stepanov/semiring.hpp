@@ -21,6 +21,8 @@
  * Reference: Stepanov & Rose, "From Mathematics to Generic Programming"
  */
 
+#include <stepanov/power.hpp>
+
 #include <algorithm>
 #include <concepts>
 #include <cstddef>
@@ -287,28 +289,19 @@ public:
 };
 
 // =============================================================================
-// Power: repeated squaring for matrices over any semiring
+// Power: the same power() as in the peasant post
 // =============================================================================
 
-/// Compute base^exp by repeated squaring.
+/// The identity matrix is all power() needs besides operator*.
 ///
-/// This is the same algorithm as peasant::power(), applied to matrices
-/// over a semiring. For an adjacency matrix A, A^k(i,j) gives the
-/// k-hop answer in the semiring's domain:
+/// For an adjacency matrix A, power(A, k)(i,j) gives the k-hop answer in
+/// the semiring's domain:
 ///   - boolean:  is there a path of length exactly k?
 ///   - tropical: shortest path using exactly k edges?
 ///   - counting: how many paths of length exactly k?
 ///
 template<Semiring S, std::size_t N>
-constexpr matrix<S, N> power(matrix<S, N> base, std::size_t exp) {
-    auto result = matrix<S, N>::identity();
-    while (exp > 0) {
-        if (exp & 1) result = result * base;
-        base = base * base;
-        exp >>= 1;
-    }
-    return result;
-}
+constexpr matrix<S, N> one(const matrix<S, N>&) { return matrix<S, N>::identity(); }
 
 // =============================================================================
 // Closure: A* = I + A + A^2 + ... + A^(N-1)

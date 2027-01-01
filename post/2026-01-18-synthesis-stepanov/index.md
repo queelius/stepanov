@@ -38,14 +38,15 @@ What do these computations have in common?
 The answer: they're all computed by the same twenty lines of code. Here it is:
 
 ```cpp
-template<typename T>
-constexpr T power(T const& base, T exp) {
-    if (exp == zero(exp)) return one(exp);
-    if (exp == one(exp))  return base;
-
-    return even(exp)
-        ? square(power(base, half(exp)))
-        : product(base, power(base, decrement(exp)));
+template<monoid T, std::integral N>
+constexpr T power(T x, N n) {
+    if (n < 0) throw std::invalid_argument("power: negative exponent");
+    T result = one(x);
+    for (; n > 0; n /= 2) {
+        if (n % 2 != 0) result = result * x;
+        if (n > 1) x = x * x;  // the square after the last bit is never needed
+    }
+    return result;
 }
 ```
 
@@ -141,11 +142,8 @@ Each algorithm requires *exactly* what it needs. No more, no less.
 The peasant algorithms need:
 
 ```cpp
-zero(x)       // additive identity
-one(x)        // multiplicative identity
-twice(x)      // doubling
-half(x)       // halving
-even(x)       // parity test
+x * x         // an associative product
+one(x)        // its identity
 ```
 
 The [integration](/post/2023-08-integration-stepanov/) module needs an ordered field:

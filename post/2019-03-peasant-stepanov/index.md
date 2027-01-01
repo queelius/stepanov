@@ -179,13 +179,9 @@ The implementation uses C++20 concepts to express exactly what's needed:
 
 ```cpp
 template<typename T>
-concept algebraic = requires(T a) {
-    { zero(a) } -> convertible_to<T>;
-    { one(a) } -> convertible_to<T>;
-    { twice(a) } -> convertible_to<T>;
-    { half(a) } -> convertible_to<T>;
-    { even(a) } -> convertible_to<bool>;
-    { a + a } -> convertible_to<T>;
+concept monoid = std::copyable<T> && requires(T const& a) {
+    { a * a } -> std::convertible_to<T>;
+    { one(a) } -> std::convertible_to<T>;
 };
 ```
 

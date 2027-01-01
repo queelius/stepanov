@@ -21,6 +21,12 @@ TEST(ModPowTest, FermatLittleTheorem) {
     EXPECT_EQ(mod_pow(5LL, 12LL, 13LL), 1);
 }
 
+TEST(ModPowTest, ModulusNearTheTopOfTheRange) {
+    // The largest prime below 2^64. Products of residues need all 128 bits.
+    std::uint64_t p = 18446744073709551557u;
+    EXPECT_EQ(mod_pow(p - 2, p - 1, p), 1u);
+}
+
 TEST(ModPowTest, LargeExponents) {
     // 2^100 mod 1000000007
     int64_t result = mod_pow(2LL, 100LL, 1000000007LL);

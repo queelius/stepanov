@@ -111,15 +111,14 @@ if (result.probably_prime) {
 The workhorse is computing a^e mod n efficiently. The peasant algorithm again:
 
 ```cpp
+struct residue {
+    int64_t v, m;
+    residue operator*(residue o) const { return {(v * o.v) % m, m}; }
+};
+residue one(residue x) { return {1 % x.m, x.m}; }
+
 int64_t mod_pow(int64_t base, int64_t exp, int64_t m) {
-    int64_t result = 1;
-    base %= m;
-    while (exp > 0) {
-        if (exp & 1) result = (result * base) % m;
-        base = (base * base) % m;
-        exp >>= 1;
-    }
-    return result;
+    return power(residue{base % m, m}, exp).v;
 }
 ```
 

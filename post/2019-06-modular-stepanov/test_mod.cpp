@@ -165,14 +165,6 @@ TEST(ModIntTest, Half) {
     EXPECT_EQ(half(b).v, 6);
 }
 
-TEST(ModIntTest, Even) {
-    EXPECT_TRUE(even(mod_int<7>(0)));
-    EXPECT_TRUE(even(mod_int<7>(2)));
-    EXPECT_TRUE(even(mod_int<7>(4)));
-    EXPECT_FALSE(even(mod_int<7>(1)));
-    EXPECT_FALSE(even(mod_int<7>(3)));
-}
-
 // =============================================================================
 // Large modulus
 // =============================================================================

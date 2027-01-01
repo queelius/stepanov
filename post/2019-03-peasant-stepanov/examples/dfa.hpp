@@ -20,7 +20,6 @@
 
 #include <array>
 #include <cstddef>
-#include <compare>
 
 namespace peasant::examples {
 
@@ -29,7 +28,6 @@ struct dfa_transition {
     std::array<size_t, NumStates> next;  // next[s] = state after transition
 
     constexpr bool operator==(dfa_transition const&) const = default;
-    constexpr auto operator<=>(dfa_transition const&) const = default;
 
     // Composition: (f * g)(s) = f(g(s))
     constexpr dfa_transition operator*(dfa_transition const& g) const {
@@ -45,9 +43,6 @@ struct dfa_transition {
         return next[state];
     }
 
-    // Required for algebraic concept
-    constexpr dfa_transition operator+(dfa_transition const& o) const { return *this * o; }
-    constexpr dfa_transition operator-() const { return *this; }
 };
 
 // Identity transition: every state maps to itself
@@ -60,16 +55,8 @@ constexpr dfa_transition<N> identity_transition() {
     return result;
 }
 
-// ADL functions
-template<size_t N> constexpr dfa_transition<N> zero(dfa_transition<N>) { return identity_transition<N>(); }
+// What power() needs besides operator*
 template<size_t N> constexpr dfa_transition<N> one(dfa_transition<N>)  { return identity_transition<N>(); }
-
-template<size_t N> constexpr dfa_transition<N> twice(dfa_transition<N> const& t) { return t * t; }
-template<size_t N> constexpr dfa_transition<N> half(dfa_transition<N> const& t)  { return t; }
-template<size_t N> constexpr bool even(dfa_transition<N> const&)                 { return true; }
-
-template<size_t N> constexpr dfa_transition<N> increment(dfa_transition<N> const& t) { return t; }
-template<size_t N> constexpr dfa_transition<N> decrement(dfa_transition<N> const& t) { return t; }
 
 // Factory: Simple cyclic transition (state i → (i+1) mod N)
 template<size_t N>

@@ -17,9 +17,11 @@
  * The implementation uses compile-time modulus for efficiency.
  */
 
-#include <concepts>
+#include <stepanov/power.hpp>
+
+#include <compare>
 #include <cstdint>
-#include <iostream>
+#include <ostream>
 
 namespace modular {
 
@@ -52,16 +54,10 @@ struct mod_int {
     constexpr bool operator==(mod_int rhs) const { return v == rhs.v; }
     constexpr auto operator<=>(mod_int rhs) const { return v <=> rhs.v; }
 
-    // Power (using repeated squaring)
+    // Power. A negative exponent is a power of the inverse.
     constexpr mod_int pow(int64_t exp) const {
         if (exp < 0) return inverse().pow(-exp);
-        mod_int result(1), base = *this;
-        while (exp > 0) {
-            if (exp & 1) result *= base;
-            base *= base;
-            exp >>= 1;
-        }
-        return result;
+        return stepanov::power(*this, exp);
     }
 
     // Multiplicative inverse (requires gcd(v, N) = 1)
@@ -102,9 +98,6 @@ constexpr mod_int<N> twice(mod_int<N> x) { return x + x; }
 
 template<int64_t N>
 constexpr mod_int<N> half(mod_int<N> x) { return x * mod_int<N>(2).inverse(); }
-
-template<int64_t N>
-constexpr bool even(mod_int<N> x) { return x.v % 2 == 0; }
 
 // =============================================================================
 // Common moduli

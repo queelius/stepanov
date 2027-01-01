@@ -2,7 +2,8 @@
 #include <cmath>
 #include <numbers>
 
-#include "../peasant.hpp"
+#include <stepanov/power.hpp>
+
 #include "../examples/mat2.hpp"
 #include "../examples/perm.hpp"
 #include "../examples/mod_int.hpp"
@@ -18,47 +19,25 @@
 #include "../examples/recurrence.hpp"
 #include "../examples/tree_graft.hpp"
 
-using namespace peasant;
+using stepanov::power;
 using namespace peasant::examples;
-
-// Helper: repeated squaring power function (same pattern used throughout)
-template<typename T>
-T power_by_squaring(T base, int64_t exp) {
-    T result = one(base);
-    while (exp > 0) {
-        if (exp & 1) result = result * base;
-        base = base * base;
-        exp >>= 1;
-    }
-    return result;
-}
 
 // =============================================================================
 // mat2: Fibonacci via matrix exponentiation
 // =============================================================================
 
 TEST(Mat2Test, FibonacciSmall) {
-    auto fib_direct = [](int64_t n) -> int64_t {
-        if (n <= 0) return 0;
-        mat2 result = one(mat2{});
-        mat2 base = fib_matrix;
-        while (n > 0) {
-            if (n & 1) result = result * base;
-            base = base * base;
-            n >>= 1;
-        }
-        return result.b;
-    };
+    auto fib = [](int64_t n) { return fib_from_matrix(power(fib_matrix, n)); };
 
-    EXPECT_EQ(fib_direct(0), 0);
-    EXPECT_EQ(fib_direct(1), 1);
-    EXPECT_EQ(fib_direct(2), 1);
-    EXPECT_EQ(fib_direct(3), 2);
-    EXPECT_EQ(fib_direct(4), 3);
-    EXPECT_EQ(fib_direct(5), 5);
-    EXPECT_EQ(fib_direct(10), 55);
-    EXPECT_EQ(fib_direct(20), 6765);
-    EXPECT_EQ(fib_direct(50), 12586269025LL);
+    EXPECT_EQ(fib(0), 0);
+    EXPECT_EQ(fib(1), 1);
+    EXPECT_EQ(fib(2), 1);
+    EXPECT_EQ(fib(3), 2);
+    EXPECT_EQ(fib(4), 3);
+    EXPECT_EQ(fib(5), 5);
+    EXPECT_EQ(fib(10), 55);
+    EXPECT_EQ(fib(20), 6765);
+    EXPECT_EQ(fib(50), 12586269025LL);
 }
 
 TEST(Mat2Test, MatrixMultiplication) {
@@ -111,15 +90,7 @@ TEST(PermTest, Inverse) {
 TEST(PermTest, LargePower) {
     auto rot = rotate_perm<4>();
 
-    perm<4> result = identity_perm<4>();
-    perm<4> base = rot;
-    int64_t n = 1000000;
-    while (n > 0) {
-        if (n & 1) result = result * base;
-        base = base * base;
-        n >>= 1;
-    }
-
+    auto result = power(rot, 1000000);
     for (size_t i = 0; i < 4; ++i) {
         EXPECT_EQ(result(i), i);
     }
@@ -147,29 +118,11 @@ TEST(ModIntTest, ModularReduction) {
 }
 
 TEST(ModIntTest, PowerMod) {
-    mod_1e9_7 base{2};
-    mod_1e9_7 result = one(mod_1e9_7{});
-    mod_1e9_7 b = base;
-    int64_t exp = 10;
-    while (exp > 0) {
-        if (exp & 1) result = result * b;
-        b = b * b;
-        exp >>= 1;
-    }
-    EXPECT_EQ(result.v, 1024);
+    EXPECT_EQ(power(mod_1e9_7{2}, 10).v, 1024);
 }
 
 TEST(ModIntTest, FermatLittleTheorem) {
-    mod_int<7> a{3};
-    mod_int<7> result = one(mod_int<7>{});
-    mod_int<7> base = a;
-    int64_t exp = 6;
-    while (exp > 0) {
-        if (exp & 1) result = result * base;
-        base = base * base;
-        exp >>= 1;
-    }
-    EXPECT_EQ(result.v, 1);
+    EXPECT_EQ(power(mod_int<7>{3}, 6).v, 1);
 }
 
 // =============================================================================
@@ -202,7 +155,7 @@ TEST(TropicalTest, ShortestPath) {
     adj.data[2][1] = tropical{3};
     adj.data[2][2] = tropical{0};
 
-    auto a2 = adj * adj;
+    auto a2 = power(adj, 2);
 
     EXPECT_EQ(a2.data[0][2].v, 5.0);
 }
@@ -221,18 +174,7 @@ TEST(StrRepTest, BasicRepetition) {
 }
 
 TEST(StrRepTest, LargeRepetition) {
-    str_rep s{"x"};
-
-    str_rep result = one(str_rep{});
-    str_rep base = s;
-    int n = 1024;
-    while (n > 0) {
-        if (n & 1) result = result * base;
-        base = base * base;
-        n >>= 1;
-    }
-
-    EXPECT_EQ(result.size(), 1024);
+    EXPECT_EQ(power(str_rep{"x"}, 1000).str(), std::string(1000, 'x'));
 }
 
 TEST(StrRepTest, EmptyIdentity) {
@@ -271,7 +213,7 @@ TEST(AffineTest, CompoundInterest) {
     auto two_years = yearly * yearly;
     EXPECT_DOUBLE_EQ(two_years(1000.0), 1307.5);
 
-    auto thirty_years = power_by_squaring(yearly, 30);
+    auto thirty_years = power(yearly, 30);
     double expected = 1000.0 * std::pow(1.05, 30) + 100.0 * (std::pow(1.05, 30) - 1) / 0.05;
     EXPECT_NEAR(thirty_years(1000.0), expected, 0.01);
 }
@@ -282,7 +224,7 @@ TEST(AffineTest, CompoundInterest) {
 
 TEST(PolyTest, BinomialCoefficients) {
     auto binomial = binomial_generator<int64_t>();
-    auto fifth = power_by_squaring(binomial, 5);
+    auto fifth = power(binomial, 5);
 
     EXPECT_EQ(fifth[0], 1);
     EXPECT_EQ(fifth[1], 5);
@@ -294,7 +236,7 @@ TEST(PolyTest, BinomialCoefficients) {
 
 TEST(PolyTest, BinomialTenth) {
     auto binomial = binomial_generator<int64_t>();
-    auto tenth = power_by_squaring(binomial, 10);
+    auto tenth = power(binomial, 10);
 
     EXPECT_EQ(tenth[5], 252);
     int64_t sum = 0;
@@ -318,7 +260,7 @@ TEST(PolyTest, Multiplication) {
 
 TEST(DualTest, PowerRuleDerivative) {
     dual<double> x = variable(2.0);
-    auto x5 = power_by_squaring(x, 5);
+    auto x5 = power(x, 5);
 
     EXPECT_DOUBLE_EQ(x5.val, 32.0);
     EXPECT_DOUBLE_EQ(x5.deriv, 80.0);
@@ -381,7 +323,7 @@ TEST(BoolMatrixTest, CyclicGraph) {
     adj.set(1, 2);
     adj.set(2, 0);
 
-    auto adj3 = power_by_squaring(adj, 3);
+    auto adj3 = power(adj, 3);
     EXPECT_TRUE(adj3.get(0, 0));
     EXPECT_TRUE(adj3.get(1, 1));
     EXPECT_TRUE(adj3.get(2, 2));
@@ -403,7 +345,7 @@ TEST(DfaTest, CyclicTransition) {
 TEST(DfaTest, PowerOfCycle) {
     auto cycle = cyclic_transition<4>();
 
-    auto cycle4 = power_by_squaring(cycle, 4);
+    auto cycle4 = power(cycle, 4);
     for (size_t s = 0; s < 4; ++s) {
         EXPECT_EQ(cycle4(s), s);
     }
@@ -411,7 +353,7 @@ TEST(DfaTest, PowerOfCycle) {
 
 TEST(DfaTest, LargePower) {
     auto cycle = cyclic_transition<5>();
-    auto result = power_by_squaring(cycle, 1000000);
+    auto result = power(cycle, 1000000);
 
     for (size_t s = 0; s < 5; ++s) {
         EXPECT_EQ(result(s), s);
@@ -421,7 +363,7 @@ TEST(DfaTest, LargePower) {
 TEST(DfaTest, NonCyclicTransition) {
     auto absorbing = make_transition<4>({{1, 2, 2, 2}});
 
-    auto result = power_by_squaring(absorbing, 10);
+    auto result = power(absorbing, 10);
     for (size_t s = 0; s < 4; ++s) {
         EXPECT_EQ(result(s), 2);
     }
@@ -460,7 +402,7 @@ TEST(QuatTest, RotationComposition) {
 TEST(QuatTest, PowerRotation) {
     double theta = std::numbers::pi / 18.0;
     auto rot10 = rotation_z(theta);
-    auto rot360 = power_by_squaring(rot10, 36);
+    auto rot360 = power(rot10, 36);
 
     EXPECT_NEAR(std::abs(rot360.w), 1.0, 1e-10);
     EXPECT_NEAR(rot360.x, 0.0, 1e-10);
@@ -519,7 +461,7 @@ TEST(SplitComplexTest, AdditionOfAngles) {
 TEST(SplitComplexTest, PowerOfRotation) {
     double phi = 0.1;
     auto h = hyperbolic_rotation(phi);
-    auto h10 = power_by_squaring(h, 10);
+    auto h10 = power(h, 10);
     auto direct = hyperbolic_rotation(10 * phi);
 
     EXPECT_NEAR(h10.a, direct.a, 1e-10);
@@ -610,11 +552,11 @@ TEST(TreeGraftTest, GraftingDoubles) {
 TEST(TreeGraftTest, PowerOfBinaryBranch) {
     auto branch = binary_branch<int>();
 
-    auto tree3 = power_by_squaring(branch, 3);
+    auto tree3 = power(branch, 3);
     EXPECT_EQ(tree3.count_leaves(), 8);
     EXPECT_EQ(tree3.depth(), 3);
 
-    auto tree5 = power_by_squaring(branch, 5);
+    auto tree5 = power(branch, 5);
     EXPECT_EQ(tree5.count_leaves(), 32);
     EXPECT_EQ(tree5.depth(), 5);
 }
@@ -622,7 +564,7 @@ TEST(TreeGraftTest, PowerOfBinaryBranch) {
 TEST(TreeGraftTest, PowerOfTernaryBranch) {
     auto branch = ternary_branch<int>();
 
-    auto tree3 = power_by_squaring(branch, 3);
+    auto tree3 = power(branch, 3);
     EXPECT_EQ(tree3.count_leaves(), 27);
     EXPECT_EQ(tree3.depth(), 3);
 }
@@ -630,7 +572,7 @@ TEST(TreeGraftTest, PowerOfTernaryBranch) {
 TEST(TreeGraftTest, PowerOfNaryBranch) {
     auto branch = n_ary_branch<int>(4);
 
-    auto tree3 = power_by_squaring(branch, 3);
+    auto tree3 = power(branch, 3);
     EXPECT_EQ(tree3.count_leaves(), 64);
     EXPECT_EQ(tree3.depth(), 3);
 }

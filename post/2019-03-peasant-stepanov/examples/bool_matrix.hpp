@@ -18,7 +18,8 @@
 #include <array>
 #include <bitset>
 #include <cstddef>
-#include <compare>
+#include <initializer_list>
+#include <utility>
 
 namespace peasant::examples {
 
@@ -35,14 +36,6 @@ struct bool_matrix {
             if (rows[i] != o.rows[i]) return false;
         }
         return true;
-    }
-
-    auto operator<=>(bool_matrix const& o) const {
-        for (size_t i = 0; i < N; ++i) {
-            if (rows[i].to_ulong() < o.rows[i].to_ulong()) return std::strong_ordering::less;
-            if (rows[i].to_ulong() > o.rows[i].to_ulong()) return std::strong_ordering::greater;
-        }
-        return std::strong_ordering::equal;
     }
 
     bool get(size_t i, size_t j) const { return rows[i][j]; }
@@ -66,9 +59,6 @@ struct bool_matrix {
         return result;
     }
 
-    // Required for algebraic concept
-    bool_matrix operator+(bool_matrix const& o) const { return *this * o; }
-    bool_matrix operator-() const { return *this; }
 };
 
 // Identity: I[i][j] = (i == j)
@@ -81,16 +71,8 @@ bool_matrix<N> bool_identity() {
     return result;
 }
 
-// ADL functions
-template<size_t N> bool_matrix<N> zero(bool_matrix<N>) { return bool_identity<N>(); }
+// What power() needs besides operator*
 template<size_t N> bool_matrix<N> one(bool_matrix<N>)  { return bool_identity<N>(); }
-
-template<size_t N> bool_matrix<N> twice(bool_matrix<N> const& m) { return m * m; }
-template<size_t N> bool_matrix<N> half(bool_matrix<N> const& m)  { return m; }
-template<size_t N> bool even(bool_matrix<N> const&)              { return true; }
-
-template<size_t N> bool_matrix<N> increment(bool_matrix<N> const& m) { return m; }
-template<size_t N> bool_matrix<N> decrement(bool_matrix<N> const& m) { return m; }
 
 // Factory: Create adjacency matrix from edge list
 template<size_t N>

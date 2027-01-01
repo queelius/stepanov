@@ -17,9 +17,10 @@
  * Each "squaring" doubles the depth, so we get exponential growth in O(log n).
  */
 
+#include <algorithm>
 #include <memory>
+#include <utility>
 #include <vector>
-#include <compare>
 #include <cstddef>
 
 namespace peasant::examples {
@@ -106,54 +107,20 @@ struct tree_monoid {
                root->depth() == o.root->depth();
     }
 
-    auto operator<=>(tree_monoid const& o) const {
-        size_t a_leaves = root ? root->count_leaves() : 0;
-        size_t b_leaves = o.root ? o.root->count_leaves() : 0;
-        if (a_leaves != b_leaves) return a_leaves <=> b_leaves;
-        size_t a_depth = root ? root->depth() : 0;
-        size_t b_depth = o.root ? o.root->depth() : 0;
-        return a_depth <=> b_depth;
-    }
-
     // Multiplication is grafting
     tree_monoid operator*(tree_monoid const& o) const {
         return tree_monoid{graft(root, o.root)};
     }
 
-    // Required for algebraic concept
-    tree_monoid operator+(tree_monoid const& o) const { return *this * o; }
-    tree_monoid operator-() const { return *this; }
-
     size_t count_leaves() const { return root ? root->count_leaves() : 0; }
     size_t depth() const { return root ? root->depth() : 0; }
 };
 
-// ADL functions
-template<typename L>
-tree_monoid<L> zero(tree_monoid<L>) {
-    // Identity: single leaf
-    return tree_monoid<L>{std::make_shared<tree_node<L>>(L{})};
-}
-
+// What power() needs besides operator*: a single leaf
 template<typename L>
 tree_monoid<L> one(tree_monoid<L>) {
     return tree_monoid<L>{std::make_shared<tree_node<L>>(L{})};
 }
-
-template<typename L>
-tree_monoid<L> twice(tree_monoid<L> const& t) { return t * t; }
-
-template<typename L>
-tree_monoid<L> half(tree_monoid<L> const& t) { return t; }
-
-template<typename L>
-bool even(tree_monoid<L> const&) { return true; }
-
-template<typename L>
-tree_monoid<L> increment(tree_monoid<L> const& t) { return t; }
-
-template<typename L>
-tree_monoid<L> decrement(tree_monoid<L> const& t) { return t; }
 
 // Factory: Binary branching node (root with 2 leaf children)
 template<typename Label = int>

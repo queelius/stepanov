@@ -16,9 +16,10 @@
  * With k witnesses, error ≤ (1/4)^k.
  */
 
-#include <concepts>
-#include <cstdint>
+#include <stepanov/power.hpp>
+
 #include <cmath>
+#include <concepts>
 #include <random>
 
 namespace primality {
@@ -27,18 +28,26 @@ namespace primality {
 // Modular exponentiation: the workhorse
 // =============================================================================
 
-/// Compute (base^exp) mod m using repeated squaring
+/// A number modulo m, where m is known only at run time. It must be in [0, m).
+template<std::integral T>
+struct residue {
+    T v, m;
+
+    constexpr residue operator*(residue o) const {
+        // The product of two residues may need twice the bits of T.
+        return {static_cast<T>(static_cast<unsigned __int128>(v) * o.v % m), m};
+    }
+};
+
+template<std::integral T>
+constexpr residue<T> one(residue<T> x) { return {static_cast<T>(1 % x.m), x.m}; }
+
+/// Compute (base^exp) mod m
 template<std::integral T>
 constexpr T mod_pow(T base, T exp, T m) {
-    T result = 1;
-    base %= m;
-    while (exp > 0) {
-        if (exp & 1)
-            result = static_cast<T>((static_cast<__int128>(result) * base) % m);
-        exp >>= 1;
-        base = static_cast<T>((static_cast<__int128>(base) * base) % m);
-    }
-    return result;
+    T v = base % m;
+    if (v < 0) v += m;
+    return stepanov::power(residue<T>{v, m}, exp).v;
 }
 
 // =============================================================================
@@ -71,7 +80,7 @@ constexpr bool witness_test(T n, T a) {
 
     // Square repeatedly
     for (int i = 1; i < r; ++i) {
-        x = static_cast<T>((static_cast<__int128>(x) * x) % n);
+        x = (residue<T>{x, n} * residue<T>{x, n}).v;
         if (x == n - 1)
             return true;  // Probably prime
     }
