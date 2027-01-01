@@ -7,10 +7,6 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 
 # Options
 option(STEPANOV_BUILD_TESTS "Build all library tests" ON)
-option(STEPANOV_BUILD_EXAMPLES "Build example programs" ON)
-
-# Concepts layer (header-only, no target — just include path)
-include_directories(${CMAKE_SOURCE_DIR})
 
 # Test frameworks (shared across all libraries)
 if(STEPANOV_BUILD_TESTS)
@@ -41,7 +37,4 @@ if(STEPANOV_BUILD_TESTS)
 endif()
 
 # Libraries
-add_subdirectory(lib/elementa)
-add_subdirectory(lib/gradator)
-add_subdirectory(lib/polynomials)
 add_subdirectory(lib/mutatio)

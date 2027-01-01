@@ -19,6 +19,7 @@
 #include <cmath>
 #include <concepts>
 #include <initializer_list>
+#include <limits>
 #include <numeric>
 #include <sstream>
 #include <stdexcept>
@@ -775,6 +776,59 @@ template <Matrix M>
     auto n = A.rows();
     auto I = eye<typename M::scalar_type>(n);
     return solve(A, I);
+}
+
+// =============================================================================
+// Cholesky Decomposition
+// =============================================================================
+
+// Cholesky decomposition: A = L * L^T
+//
+// For a symmetric positive-definite matrix A, computes the lower triangular
+// matrix L such that A = L * L^T. This is the standard algorithm for
+// sampling from multivariate normal distributions.
+//
+// Precondition: A must be symmetric positive-definite.
+// If A is not positive-definite, the algorithm will encounter a negative
+// value under the square root and throw.
+//
+// Algorithm: column-by-column computation
+//   L(j,j) = sqrt(A(j,j) - Σ_{k<j} L(j,k)²)
+//   L(i,j) = (A(i,j) - Σ_{k<j} L(i,k)*L(j,k)) / L(j,j)   for i > j
+template <Matrix M>
+[[nodiscard]] auto cholesky(const M& A) -> matrix<typename M::scalar_type> {
+    if (A.rows() != A.cols()) {
+        throw std::invalid_argument("Cholesky decomposition requires a square matrix");
+    }
+
+    using T = typename M::scalar_type;
+    auto n = A.rows();
+    matrix<T> L(n, n, T{0});
+
+    for (std::size_t j = 0; j < n; ++j) {
+        // Diagonal element: L(j,j) = sqrt(A(j,j) - Σ L(j,k)²)
+        T sum_sq{0};
+        for (std::size_t k = 0; k < j; ++k) {
+            sum_sq += L(j, k) * L(j, k);
+        }
+        T diag = A(j, j) - sum_sq;
+        if (diag <= T{0}) {
+            throw std::runtime_error("Cholesky decomposition failed: matrix is not positive-definite");
+        }
+        using std::sqrt;
+        L(j, j) = sqrt(diag);
+
+        // Off-diagonal elements: L(i,j) for i > j
+        for (std::size_t i = j + 1; i < n; ++i) {
+            T dot{0};
+            for (std::size_t k = 0; k < j; ++k) {
+                dot += L(i, k) * L(j, k);
+            }
+            L(i, j) = (A(i, j) - dot) / L(j, j);
+        }
+    }
+
+    return L;
 }
 
 // =============================================================================

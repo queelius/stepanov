@@ -441,6 +441,28 @@ TEST(Inverse, ThreeByThree) {
 }
 
 // =============================================================================
+// Cholesky Tests
+// =============================================================================
+
+TEST(Cholesky, FactorTimesItsTransposeGivesTheMatrix) {
+    matrix<double> A{{4, 2, 1}, {2, 5, 3}, {1, 3, 6}};
+    auto L = cholesky(A);
+
+    EXPECT_TRUE(approx_equal(L * transpose(L), A));
+    EXPECT_EQ(L(0, 1), 0.0);
+    EXPECT_EQ(L(0, 2), 0.0);
+    EXPECT_EQ(L(1, 2), 0.0);
+    EXPECT_GT(L(0, 0), 0.0);
+    EXPECT_GT(L(1, 1), 0.0);
+    EXPECT_GT(L(2, 2), 0.0);
+}
+
+TEST(Cholesky, RejectsMatrixThatIsNotPositiveDefinite) {
+    matrix<double> A{{1, 2}, {2, 1}};  // eigenvalues 3 and -1
+    EXPECT_THROW(cholesky(A), std::runtime_error);
+}
+
+// =============================================================================
 // Element-wise Function Tests
 // =============================================================================
 
