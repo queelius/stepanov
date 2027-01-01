@@ -160,7 +160,8 @@ struct Gamma {
     template<BitSource S>
     static value_type decode(S& source) {
         std::size_t bits = 1;
-        while (!source.read()) ++bits;
+        while (!source.read())
+            if (++bits > 64) throw std::out_of_range("Gamma: more than 64 bits");
         value_type result = 1;
         for (std::size_t i = 1; i < bits; ++i) {
             result = (result << 1) | (source.read() ? value_type{1} : value_type{0});
@@ -207,7 +208,6 @@ struct Vec {
     static value_type decode(S& source) {
         std::size_t n = static_cast<std::size_t>(Gamma::decode(source) - 1);
         value_type result;
-        result.reserve(n);
         for (std::size_t i = 0; i < n; ++i) {
             result.push_back(C::decode(source));
         }

@@ -2,6 +2,7 @@
 #include <array>
 #include <cstdint>
 #include <span>
+#include <stdexcept>
 #include <vector>
 #include "codecs_functors.hpp"
 
@@ -255,4 +256,27 @@ TEST(CodecsFunctorsTest, ConfigParserRoundTrip) {
     for (std::size_t i = 0; i < c.size(); ++i) {
         EXPECT_EQ(decoded[i], c[i]) << "i=" << i;
     }
+}
+
+// Bits from outside can be cut short or wrong. That must end in an exception,
+// not in memory that is not ours.
+TEST(CodecsFunctorsTest, BadInputThrows) {
+    std::array<std::uint8_t, 2> buf{};
+    BitWriter w(buf);
+    for (int i = 0; i < 16; ++i) w.write(false);
+    EXPECT_THROW(w.write(true), std::out_of_range);
+
+    BitReader zeros(buf);
+    EXPECT_THROW(Gamma::decode(zeros), std::out_of_range);
+    std::array<std::uint8_t, 100> long_zeros{};
+    BitReader many(long_zeros);
+    EXPECT_THROW(Gamma::decode(many), std::out_of_range);
+
+    // A length of 2^40 - 1 with no elements behind it
+    std::array<std::uint8_t, 16> lie{};
+    BitWriter liar(lie);
+    Gamma::encode(std::uint64_t{1} << 40, liar);
+    liar.align();
+    BitReader r(lie);
+    EXPECT_THROW(Vec<Gamma>::decode(r), std::out_of_range);
 }
