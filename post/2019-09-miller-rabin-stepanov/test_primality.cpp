@@ -109,6 +109,15 @@ TEST(IsPrimeTest, CarmichaelNumbers) {
     EXPECT_FALSE(is_prime(1729LL));  // 7 × 13 × 19 (Hardy-Ramanujan number)
 }
 
+TEST(IsPrimeTest, ExactForSixtyFourBits) {
+    // The largest prime below 2^64.
+    static_assert(is_prime(18446744073709551557u));
+    // Composite, but every one of the first 11 primes calls it prime. 37 does not.
+    static_assert(!is_prime(3825123056546413051));
+    // A small type, and the witnesses themselves.
+    static_assert(is_prime(short{37}) && !is_prime(short{-7}));
+}
+
 TEST(IsPrimeTest, MersennePrimes) {
     // 2^p - 1 for prime p
     EXPECT_TRUE(is_prime(3LL));       // 2^2 - 1

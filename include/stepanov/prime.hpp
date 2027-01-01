@@ -12,14 +12,17 @@
  * are 1 and -1. The Miller-Rabin test exploits this using Fermat's
  * Little Theorem: a^(p-1) ≡ 1 (mod p) for prime p.
  *
- * Error bounds: Each witness test has ≤ 1/4 chance of false positive.
- * With k witnesses, error ≤ (1/4)^k.
+ * Error bounds: Each random witness has ≤ 1/4 chance of a false positive.
+ * With k witnesses, error ≤ (1/4)^k. That is is_prime_with_error(n).
+ * For integers of up to 64 bits, 12 fixed witnesses are enough to be
+ * certain. That is is_prime(n).
  */
 
 #include "power.hpp"
 
 #include <cmath>
 #include <concepts>
+#include <cstdint>
 #include <random>
 
 namespace stepanov {
@@ -154,14 +157,23 @@ primality_result is_prime_with_error(T n, double max_error = 1e-12) {
 }
 
 /**
- * Simple boolean interface
+ * Exact for every integer of up to 64 bits, with no random numbers.
  *
- * @param n         Number to test
- * @param max_error Maximum acceptable false positive probability (default 10^-12)
+ * The smallest composite that passes for all of the first 12 primes is
+ * 318665857834031151167461, which is far above 2^64.
+ * (Sorenson and Webster, "Strong pseudoprimes to twelve prime bases", 2017)
  */
 template<std::integral T>
-bool is_prime(T n, double max_error = 1e-12) {
-    return is_prime_with_error(n, max_error).probably_prime;
+    requires (sizeof(T) <= 8)
+constexpr bool is_prime(T n) {
+    if (n < 2) return false;
+    auto const m = static_cast<std::uint64_t>(n);
+    constexpr std::uint64_t primes[] = {2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37};
+    for (auto p : primes)
+        if (m % p == 0) return m == p;
+    for (auto p : primes)
+        if (!witness_test(m, p)) return false;
+    return true;
 }
 
 } // namespace stepanov
