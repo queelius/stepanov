@@ -17,7 +17,10 @@
 
 #pragma once
 #include <iostream>
+#include <limits>
 #include <numeric>
+#include <stdexcept>
+#include <type_traits>
 
 namespace mutatio {
 
@@ -25,24 +28,26 @@ template<typename T, T Modulus>
 class modular {
     static_assert(std::is_integral_v<T>, "modular requires integral type");
     static_assert(Modulus > 0, "Modulus must be positive");
+    static_assert(Modulus <= std::numeric_limits<long long>::max(), "Modulus must fit in 63 bits");
     
 private:
     T value_;
     
-    static T mod(T x) {
-        T result = x % Modulus;
-        return result < 0 ? result + Modulus : result;
+    // Sums and products arrive in 128 bits, so nothing is cut before the mod
+    static T mod(__int128 x) {
+        x %= Modulus;
+        return static_cast<T>(x < 0 ? x + Modulus : x);
     }
     
     // Extended Euclidean algorithm for modular inverse
-    static T extended_gcd(T a, T b, T& x, T& y) {
+    static long long extended_gcd(long long a, long long b, long long& x, long long& y) {
         if (b == 0) {
             x = 1;
             y = 0;
             return a;
         }
-        T x1, y1;
-        T gcd = extended_gcd(b, a % b, x1, y1);
+        long long x1, y1;
+        long long gcd = extended_gcd(b, a % b, x1, y1);
         x = y1;
         y = x1 - (a / b) * y1;
         return gcd;
@@ -59,15 +64,15 @@ public:
     
     // Arithmetic operations
     modular operator+(const modular& other) const {
-        return modular(value_ + other.value_);
+        return modular(mod(static_cast<__int128>(value_) + other.value_));
     }
     
     modular operator-(const modular& other) const {
-        return modular(value_ - other.value_);
+        return modular(mod(static_cast<__int128>(value_) - other.value_));
     }
     
     modular operator*(const modular& other) const {
-        return modular(static_cast<long long>(value_) * other.value_);
+        return modular(mod(static_cast<__int128>(value_) * other.value_));
     }
     
     modular operator/(const modular& other) const {
@@ -75,7 +80,7 @@ public:
     }
     
     modular operator-() const {
-        return modular(-value_);
+        return modular() - *this;
     }
     
     // Modular exponentiation (fast power)
@@ -100,12 +105,12 @@ public:
     
     // Modular inverse (exists only if gcd(value, Modulus) = 1)
     modular inverse() const {
-        T x, y;
-        T gcd = extended_gcd(value_, Modulus, x, y);
+        long long x, y;
+        long long gcd = extended_gcd(value_, Modulus, x, y);
         if (gcd != 1) {
             throw std::runtime_error("Modular inverse does not exist");
         }
-        return modular(x);
+        return modular(mod(x));
     }
     
     // Check if invertible
@@ -148,9 +153,9 @@ private:
     T value_;
     T modulus_;
     
-    T mod(T x) const {
-        T result = x % modulus_;
-        return result < 0 ? result + modulus_ : result;
+    T mod(__int128 x) const {
+        x %= modulus_;
+        return static_cast<T>(x < 0 ? x + modulus_ : x);
     }
     
 public:
@@ -169,15 +174,14 @@ public:
         if (modulus_ != other.modulus_) {
             throw std::invalid_argument("Moduli must match");
         }
-        return modular_dynamic(value_ + other.value_, modulus_);
+        return modular_dynamic(mod(static_cast<__int128>(value_) + other.value_), modulus_);
     }
     
     modular_dynamic operator*(const modular_dynamic& other) const {
         if (modulus_ != other.modulus_) {
             throw std::invalid_argument("Moduli must match");
         }
-        return modular_dynamic(static_cast<long long>(value_) * other.value_, 
-                              modulus_);
+        return modular_dynamic(mod(static_cast<__int128>(value_) * other.value_), modulus_);
     }
     
     friend std::ostream& operator<<(std::ostream& os, const modular_dynamic& m) {

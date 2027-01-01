@@ -142,6 +142,19 @@ TEST(Modular, Arithmetic) {
     EXPECT_EQ((b - a).value(), 2);
 }
 
+TEST(Modular, LargeValuesAreNotCut) {
+    // The product needs more than int, and so does this sum.
+    mod_prime a(100000);
+    EXPECT_EQ((a * a).value(), 999999937);  // 10^10 mod (10^9 + 7)
+    modular<int, 2147483647> b(2147483646);
+    EXPECT_EQ((b + b).value(), 2147483645);
+    modular<unsigned, 10> u(3), v(5);
+    EXPECT_EQ((u - v).value(), 8u);
+    EXPECT_EQ(u.inverse().value(), 7u);
+    modular_dynamic<int> c(100000, 1000000007);
+    EXPECT_EQ((c * c).value(), 999999937);
+}
+
 TEST(Modular, InverseModPrime) {
     modular<int, 31> x(5);
     auto inv = x.inverse();
