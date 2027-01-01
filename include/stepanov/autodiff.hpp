@@ -1,4 +1,6 @@
-// gradator.hpp - Pedagogical Automatic Differentiation Library
+#pragma once
+
+// autodiff.hpp - Pedagogical Automatic Differentiation Library
 //
 // A teaching-oriented implementation of reverse-mode automatic differentiation.
 // Designed to demonstrate autograd fundamentals with clean, readable code.
@@ -10,17 +12,14 @@
 // - Type distinction: var<T> (differentiable) vs val<T> (constant)
 // - Concept-based: any type satisfying Matrix concept works
 //
-// Author: [Your Name]
 // License: MIT
 
-#ifndef GRADATOR_HPP
-#define GRADATOR_HPP
-
-#include <elementa.hpp>
+#include "matrix.hpp"
 
 #include <any>
 #include <cmath>
 #include <functional>
+#include <limits>
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -28,11 +27,7 @@
 #include <variant>
 #include <vector>
 
-namespace gradator {
-
-// Use elementa's Matrix concept
-using elementa::Matrix;
-using elementa::matrix;
+namespace stepanov {
 
 // =============================================================================
 // Forward Declarations
@@ -191,7 +186,7 @@ public:
         // For matrices: gradient is matrix of ones (∂L/∂L = I for each element)
         if constexpr (Matrix<T>) {
             const auto& val = std::any_cast<const T&>(output_node.value);
-            output_node.gradient = elementa::ones<typename T::scalar_type>(val.rows(), val.cols());
+            output_node.gradient = ones<typename T::scalar_type>(val.rows(), val.cols());
         } else {
             output_node.gradient = T{1};
         }
@@ -224,7 +219,7 @@ public:
             // No gradient computed - return zeros
             if constexpr (Matrix<T>) {
                 const auto& val = std::any_cast<const T&>(n.value);
-                return elementa::zeros<typename T::scalar_type>(val.rows(), val.cols());
+                return zeros<typename T::scalar_type>(val.rows(), val.cols());
             } else {
                 return T{0};
             }
@@ -501,7 +496,7 @@ auto operator-(const val<T>& x, const var<T>& y) -> var<T> {
 template <Matrix M>
 auto hadamard(const var<M>& x, const var<M>& y) -> var<M> {
     auto* g = x.parent_graph();
-    auto result = elementa::hadamard(x.value(), y.value());
+    auto result = hadamard(x.value(), y.value());
 
     return g->template make_node<M>(
         std::move(result),
@@ -509,8 +504,8 @@ auto hadamard(const var<M>& x, const var<M>& y) -> var<M> {
         [x_id = x.id(), y_id = y.id(), xv = x.value(), yv = y.value()]
         (graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
-            g.accumulate_gradient(x_id, elementa::hadamard(grad, yv));
-            g.accumulate_gradient(y_id, elementa::hadamard(grad, xv));
+            g.accumulate_gradient(x_id, hadamard(grad, yv));
+            g.accumulate_gradient(y_id, hadamard(grad, xv));
         }
     );
 }
@@ -561,7 +556,7 @@ auto operator/(const var<M>& x, typename M::scalar_type s) -> var<M> {
 template <Matrix M>
 auto matmul(const var<M>& A, const var<M>& B) -> var<M> {
     auto* g = A.parent_graph();
-    auto result = elementa::matmul(A.value(), B.value());
+    auto result = matmul(A.value(), B.value());
 
     return g->template make_node<M>(
         std::move(result),
@@ -570,9 +565,9 @@ auto matmul(const var<M>& A, const var<M>& B) -> var<M> {
         (graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
             // ∂L/∂A = ∂L/∂C * B^T
-            g.accumulate_gradient(a_id, elementa::matmul(grad, elementa::transpose(Bv)));
+            g.accumulate_gradient(a_id, matmul(grad, transpose(Bv)));
             // ∂L/∂B = A^T * ∂L/∂C
-            g.accumulate_gradient(b_id, elementa::matmul(elementa::transpose(Av), grad));
+            g.accumulate_gradient(b_id, matmul(transpose(Av), grad));
         }
     );
 }
@@ -580,14 +575,14 @@ auto matmul(const var<M>& A, const var<M>& B) -> var<M> {
 template <Matrix M>
 auto matmul(const var<M>& A, const val<M>& B) -> var<M> {
     auto* g = A.parent_graph();
-    auto result = elementa::matmul(A.value(), B.value());
+    auto result = matmul(A.value(), B.value());
 
     return g->template make_node<M>(
         std::move(result),
         {A.id()},
         [a_id = A.id(), Bv = B.value()](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
-            g.accumulate_gradient(a_id, elementa::matmul(grad, elementa::transpose(Bv)));
+            g.accumulate_gradient(a_id, matmul(grad, transpose(Bv)));
         }
     );
 }
@@ -595,14 +590,14 @@ auto matmul(const var<M>& A, const val<M>& B) -> var<M> {
 template <Matrix M>
 auto matmul(const val<M>& A, const var<M>& B) -> var<M> {
     auto* g = B.parent_graph();
-    auto result = elementa::matmul(A.value(), B.value());
+    auto result = matmul(A.value(), B.value());
 
     return g->template make_node<M>(
         std::move(result),
         {B.id()},
         [b_id = B.id(), Av = A.value()](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
-            g.accumulate_gradient(b_id, elementa::matmul(elementa::transpose(Av), grad));
+            g.accumulate_gradient(b_id, matmul(transpose(Av), grad));
         }
     );
 }
@@ -614,14 +609,14 @@ auto matmul(const val<M>& A, const var<M>& B) -> var<M> {
 template <Matrix M>
 auto transpose(const var<M>& A) -> var<M> {
     auto* g = A.parent_graph();
-    auto result = elementa::transpose(A.value());
+    auto result = transpose(A.value());
 
     return g->template make_node<M>(
         std::move(result),
         {A.id()},
         [a_id = A.id()](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
-            g.accumulate_gradient(a_id, elementa::transpose(grad));
+            g.accumulate_gradient(a_id, transpose(grad));
         }
     );
 }
@@ -634,7 +629,7 @@ template <Matrix M>
 auto trace(const var<M>& A) -> var<typename M::scalar_type> {
     using S = typename M::scalar_type;
     auto* g = A.parent_graph();
-    auto result = elementa::trace(A.value());
+    auto result = trace(A.value());
     auto n = A.rows();
 
     return g->template make_node<S>(
@@ -643,7 +638,7 @@ auto trace(const var<M>& A) -> var<typename M::scalar_type> {
         [a_id = A.id(), n](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<S>(out_grad);
             // ∂L/∂A_ij = grad * δ_ij (gradient flows only to diagonal)
-            auto grad_A = elementa::eye<S>(n) * grad;
+            auto grad_A = eye<S>(n) * grad;
             g.accumulate_gradient(a_id, grad_A);
         }
     );
@@ -657,7 +652,7 @@ template <Matrix M>
 auto sum(const var<M>& A) -> var<typename M::scalar_type> {
     using S = typename M::scalar_type;
     auto* g = A.parent_graph();
-    auto result = elementa::sum(A.value());
+    auto result = sum(A.value());
     auto rows = A.rows();
     auto cols = A.cols();
 
@@ -667,7 +662,7 @@ auto sum(const var<M>& A) -> var<typename M::scalar_type> {
         [a_id = A.id(), rows, cols](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<S>(out_grad);
             // Gradient is grad * ones
-            g.accumulate_gradient(a_id, elementa::ones<S>(rows, cols) * grad);
+            g.accumulate_gradient(a_id, ones<S>(rows, cols) * grad);
         }
     );
 }
@@ -683,7 +678,7 @@ auto sum(const var<M>& A) -> var<typename M::scalar_type> {
 template <Matrix M>
 auto exp(const var<M>& x) -> var<M> {
     auto* g = x.parent_graph();
-    auto result = elementa::exp(x.value());
+    auto result = exp(x.value());
 
     return g->template make_node<M>(
         result,
@@ -691,7 +686,7 @@ auto exp(const var<M>& x) -> var<M> {
         [x_id = x.id(), result](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
             // ∂L/∂x = ∂L/∂y ⊙ exp(x)
-            g.accumulate_gradient(x_id, elementa::hadamard(grad, result));
+            g.accumulate_gradient(x_id, hadamard(grad, result));
         }
     );
 }
@@ -703,7 +698,7 @@ auto exp(const var<M>& x) -> var<M> {
 template <Matrix M>
 auto log(const var<M>& x) -> var<M> {
     auto* g = x.parent_graph();
-    auto result = elementa::log(x.value());
+    auto result = log(x.value());
     auto xv = x.value();
 
     return g->template make_node<M>(
@@ -712,7 +707,7 @@ auto log(const var<M>& x) -> var<M> {
         [x_id = x.id(), xv](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
             // ∂L/∂x = ∂L/∂y ⊙ (1/x)
-            g.accumulate_gradient(x_id, elementa::elem_div(grad, xv));
+            g.accumulate_gradient(x_id, elem_div(grad, xv));
         }
     );
 }
@@ -725,7 +720,7 @@ template <Matrix M>
 auto sqrt(const var<M>& x) -> var<M> {
     using S = typename M::scalar_type;
     auto* g = x.parent_graph();
-    auto result = elementa::sqrt(x.value());
+    auto result = sqrt(x.value());
 
     return g->template make_node<M>(
         result,
@@ -734,7 +729,7 @@ auto sqrt(const var<M>& x) -> var<M> {
             auto grad = std::any_cast<const M&>(out_grad);
             // ∂L/∂x = ∂L/∂y ⊙ (1/(2*sqrt(x)))
             auto two_sqrt_x = result * S{2};
-            g.accumulate_gradient(x_id, elementa::elem_div(grad, two_sqrt_x));
+            g.accumulate_gradient(x_id, elem_div(grad, two_sqrt_x));
         }
     );
 }
@@ -748,7 +743,7 @@ auto pow(const var<M>& x, typename M::scalar_type p) -> var<M> {
     using S = typename M::scalar_type;
     auto* g = x.parent_graph();
     auto xv = x.value();
-    auto result = elementa::pow(xv, p);
+    auto result = pow(xv, p);
 
     return g->template make_node<M>(
         std::move(result),
@@ -756,8 +751,8 @@ auto pow(const var<M>& x, typename M::scalar_type p) -> var<M> {
         [x_id = x.id(), xv, p](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
             // ∂L/∂x = ∂L/∂y ⊙ p * x^(p-1)
-            auto deriv = elementa::pow(xv, p - S{1}) * p;
-            g.accumulate_gradient(x_id, elementa::hadamard(grad, deriv));
+            auto deriv = pow(xv, p - S{1}) * p;
+            g.accumulate_gradient(x_id, hadamard(grad, deriv));
         }
     );
 }
@@ -776,7 +771,7 @@ auto det(const var<M>& A) -> var<typename M::scalar_type> {
     using S = typename M::scalar_type;
     auto* g = A.parent_graph();
     auto Av = A.value();
-    auto d = elementa::det(Av);
+    auto d = det(Av);
 
     return g->template make_node<S>(
         d,
@@ -784,7 +779,7 @@ auto det(const var<M>& A) -> var<typename M::scalar_type> {
         [a_id = A.id(), Av, d](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<S>(out_grad);
             // ∂L/∂A = grad * det(A) * A^(-T)
-            auto Ainv_T = elementa::transpose(elementa::inverse(Av));
+            auto Ainv_T = transpose(inverse(Av));
             g.accumulate_gradient(a_id, Ainv_T * (grad * d));
         }
     );
@@ -800,7 +795,7 @@ auto logdet(const var<M>& A) -> var<typename M::scalar_type> {
     using S = typename M::scalar_type;
     auto* g = A.parent_graph();
     auto Av = A.value();
-    auto [sign, ld] = elementa::logdet(Av);
+    auto [sign, ld] = logdet(Av);
 
     return g->template make_node<S>(
         ld,
@@ -808,7 +803,7 @@ auto logdet(const var<M>& A) -> var<typename M::scalar_type> {
         [a_id = A.id(), Av](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<S>(out_grad);
             // ∂L/∂A = grad * A^(-T)
-            auto Ainv_T = elementa::transpose(elementa::inverse(Av));
+            auto Ainv_T = transpose(inverse(Av));
             g.accumulate_gradient(a_id, Ainv_T * grad);
         }
     );
@@ -822,7 +817,7 @@ auto logdet(const var<M>& A) -> var<typename M::scalar_type> {
 template <Matrix M>
 auto inverse(const var<M>& A) -> var<M> {
     auto* g = A.parent_graph();
-    auto Ainv = elementa::inverse(A.value());
+    auto Ainv = inverse(A.value());
 
     return g->template make_node<M>(
         Ainv,
@@ -830,8 +825,8 @@ auto inverse(const var<M>& A) -> var<M> {
         [a_id = A.id(), Ainv](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
             // ∂L/∂A = -A^(-T) * ∂L/∂B * A^(-T)
-            auto Ainv_T = elementa::transpose(Ainv);
-            auto result = elementa::matmul(elementa::matmul(-Ainv_T, grad), Ainv_T);
+            auto Ainv_T = transpose(Ainv);
+            auto result = matmul(matmul(-Ainv_T, grad), Ainv_T);
             g.accumulate_gradient(a_id, result);
         }
     );
@@ -847,7 +842,7 @@ template <Matrix M>
 auto solve(const var<M>& A, const var<M>& B) -> var<M> {
     auto* g = A.parent_graph();
     auto Av = A.value();
-    auto X = elementa::solve(Av, B.value());
+    auto X = solve(Av, B.value());
 
     return g->template make_node<M>(
         X,
@@ -855,10 +850,10 @@ auto solve(const var<M>& A, const var<M>& B) -> var<M> {
         [a_id = A.id(), b_id = B.id(), Av, X](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
             // Compute A^(-T) * grad once (used for both)
-            auto Ainv_T_grad = elementa::solve(elementa::transpose(Av), grad);
+            auto Ainv_T_grad = solve(transpose(Av), grad);
 
             // ∂L/∂A = -(A^(-T) * grad) * X^T
-            g.accumulate_gradient(a_id, -elementa::matmul(Ainv_T_grad, elementa::transpose(X)));
+            g.accumulate_gradient(a_id, -matmul(Ainv_T_grad, transpose(X)));
             // ∂L/∂B = A^(-T) * grad
             g.accumulate_gradient(b_id, Ainv_T_grad);
         }
@@ -869,15 +864,15 @@ template <Matrix M>
 auto solve(const var<M>& A, const val<M>& B) -> var<M> {
     auto* g = A.parent_graph();
     auto Av = A.value();
-    auto X = elementa::solve(Av, B.value());
+    auto X = solve(Av, B.value());
 
     return g->template make_node<M>(
         X,
         {A.id()},
         [a_id = A.id(), Av, X](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
-            auto Ainv_T_grad = elementa::solve(elementa::transpose(Av), grad);
-            g.accumulate_gradient(a_id, -elementa::matmul(Ainv_T_grad, elementa::transpose(X)));
+            auto Ainv_T_grad = solve(transpose(Av), grad);
+            g.accumulate_gradient(a_id, -matmul(Ainv_T_grad, transpose(X)));
         }
     );
 }
@@ -886,14 +881,14 @@ template <Matrix M>
 auto solve(const val<M>& A, const var<M>& B) -> var<M> {
     auto* g = B.parent_graph();
     auto Av = A.value();
-    auto X = elementa::solve(Av, B.value());
+    auto X = solve(Av, B.value());
 
     return g->template make_node<M>(
         std::move(X),
         {B.id()},
         [b_id = B.id(), Av](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<const M&>(out_grad);
-            g.accumulate_gradient(b_id, elementa::solve(elementa::transpose(Av), grad));
+            g.accumulate_gradient(b_id, solve(transpose(Av), grad));
         }
     );
 }
@@ -1047,6 +1042,4 @@ auto finite_diff_hessian(F&& f, const M& x, typename M::scalar_type eps = 1e-5) 
     return H;
 }
 
-}  // namespace gradator
-
-#endif  // GRADATOR_HPP
+} // namespace stepanov

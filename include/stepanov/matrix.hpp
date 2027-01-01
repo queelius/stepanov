@@ -1,4 +1,6 @@
-// elementa.hpp - Pedagogical Linear Algebra Library
+#pragma once
+
+// matrix.hpp - Pedagogical Linear Algebra Library
 //
 // A teaching-oriented implementation of dense linear algebra operations.
 // Designed to be readable and mathematically transparent, not optimized.
@@ -9,11 +11,7 @@
 // - Value semantics throughout
 // - Educational comments explaining the mathematics
 //
-// Author: [Your Name]
 // License: MIT
-
-#ifndef ELEMENTA_HPP
-#define ELEMENTA_HPP
 
 #include <algorithm>
 #include <cmath>
@@ -25,7 +23,7 @@
 #include <stdexcept>
 #include <vector>
 
-namespace elementa {
+namespace stepanov {
 
 // =============================================================================
 // Concepts
@@ -46,7 +44,7 @@ template <Arithmetic T>
 class matrix;
 
 // The Matrix concept defines the interface any matrix type must satisfy.
-// This enables gradator (and other libraries) to be generic over matrix types.
+// This enables autodiff.hpp (and other code) to be generic over matrix types.
 //
 // Note: Scalar multiplication is not in the concept to avoid circular
 // constraint issues with the matmul operator*. Use scale() for generic code.
@@ -944,6 +942,4 @@ template <Matrix M>
     return oss.str();
 }
 
-}  // namespace elementa
-
-#endif  // ELEMENTA_HPP
+} // namespace stepanov

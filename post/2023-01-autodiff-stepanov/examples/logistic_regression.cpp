@@ -2,14 +2,13 @@
 //
 // This example demonstrates binary classification using logistic regression.
 // We train the model using manually computed gradients (for simplicity)
-// and verify the gradient using gradator.
+// and verify the gradient using autodiff.
 
-#include <gradator.hpp>
+#include <stepanov/autodiff.hpp>
 #include <iostream>
 #include <random>
 
-using namespace gradator;
-using namespace elementa;
+using namespace stepanov;
 
 // Sigmoid function
 matrix<double> sigmoid(const matrix<double>& x) {
@@ -65,7 +64,7 @@ int main() {
     // Binary cross-entropy loss
     // L = -sum(y * log(p) + (1-y) * log(1-p))
     auto bce_loss = [&X_aug, &y, n](const matrix<double>& beta) {
-        auto logits = elementa::matmul(X_aug, beta);
+        auto logits = matmul(X_aug, beta);
         auto p = sigmoid(logits);
 
         double loss = 0.0;
@@ -78,10 +77,10 @@ int main() {
 
     // Gradient of BCE loss: X^T * (p - y) / n
     auto grad_bce = [&X_aug, &y, n](const matrix<double>& beta) {
-        auto logits = elementa::matmul(X_aug, beta);
+        auto logits = matmul(X_aug, beta);
         auto p = sigmoid(logits);
         auto residual = p - y;
-        return elementa::matmul(elementa::transpose(X_aug), residual) / static_cast<double>(2 * n);
+        return matmul(transpose(X_aug), residual) / static_cast<double>(2 * n);
     };
 
     // Gradient descent
@@ -111,7 +110,7 @@ int main() {
     std::cout << "  beta_2 = " << beta(2, 0) << "\n";
 
     // Compute accuracy
-    auto logits = elementa::matmul(X_aug, beta);
+    auto logits = matmul(X_aug, beta);
     auto probs = sigmoid(logits);
     int correct = 0;
     for (int i = 0; i < 2 * n; ++i) {
@@ -127,7 +126,7 @@ int main() {
     std::cout << "\nDecision boundary: x2 = " << (-beta(0, 0) / beta(2, 0))
               << " + " << (-beta(1, 0) / beta(2, 0)) << " * x1\n";
 
-    // Verify gradient using gradator's finite difference
+    // Verify gradient using autodiff's finite difference
     std::cout << "\n=== Gradient Verification with Finite Differences ===\n";
 
     auto numerical_grad = finite_diff_gradient(bce_loss, beta, 1e-6);
@@ -137,7 +136,7 @@ int main() {
               << analytical_grad(1, 0) << ", " << analytical_grad(2, 0) << "]\n";
     std::cout << "Numerical gradient:  [" << numerical_grad(0, 0) << ", "
               << numerical_grad(1, 0) << ", " << numerical_grad(2, 0) << "]\n";
-    std::cout << "Max difference: " << elementa::max_diff(analytical_grad, numerical_grad) << "\n";
+    std::cout << "Max difference: " << max_diff(analytical_grad, numerical_grad) << "\n";
 
     return 0;
 }

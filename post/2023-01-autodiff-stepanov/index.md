@@ -130,7 +130,7 @@ This central difference formula has O(h^2) error, better than the one-sided diff
 Tests compare AD gradients against finite differences:
 
 ```cpp
-TEST_CASE("matmul gradient") {
+TEST(GradMatmul, VarTimesVar) {
     auto f = [](const auto& A) {
         return sum(matmul(A, A));  // f(A) = sum(A^2)
     };
@@ -138,10 +138,10 @@ TEST_CASE("matmul gradient") {
     matrix<double> A{{1, 2}, {3, 4}};
     auto ad_grad = grad(f)(A);
     auto fd_grad = finite_diff_gradient([&](const auto& x) {
-        return sum(elementa::matmul(x, x));
+        return sum(matmul(x, x));
     }, A);
 
-    REQUIRE(approx_equal(ad_grad, fd_grad, 1e-4, 1e-6));
+    EXPECT_TRUE(approx_equal(ad_grad, fd_grad, 1e-4, 1e-6));
 }
 ```
 

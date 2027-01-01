@@ -1,14 +1,14 @@
-// test_gradator.cpp - Tests for gradator automatic differentiation library
+// test_autodiff.cpp - Tests for autodiff.hpp
 //
 // Tests verify analytical gradients against finite difference approximations.
 // This is the gold standard for testing AD implementations.
 
+#include <stepanov/autodiff.hpp>
+
 #include <gtest/gtest.h>
-#include <gradator.hpp>
 #include <cmath>
 
-using namespace gradator;
-using namespace elementa;
+using namespace stepanov;
 
 // Tolerance for finite difference comparisons
 constexpr double RTOL = 1e-4;
@@ -150,10 +150,10 @@ TEST(GradMatmul, VarTimesVar) {
     auto dB = g.gradient(y);
 
     auto f_A = [&B](const matrix<double>& A_) {
-        return elementa::sum(elementa::matmul(A_, B));
+        return sum(matmul(A_, B));
     };
     auto f_B = [&A](const matrix<double>& B_) {
-        return elementa::sum(elementa::matmul(A, B_));
+        return sum(matmul(A, B_));
     };
 
     auto numerical_dA = finite_diff_gradient(f_A, A);
@@ -172,7 +172,7 @@ TEST(GradTranspose, Basic) {
     auto analytical = grad(f)(input);
 
     auto f_scalar = [](const matrix<double>& x) {
-        return elementa::sum(elementa::transpose(x));
+        return sum(transpose(x));
     };
     auto numerical = finite_diff_gradient(f_scalar, input);
 
@@ -214,7 +214,7 @@ TEST(GradExp, Basic) {
 
     matrix<double> input{{0.1, 0.2}, {0.3, 0.4}};
     auto analytical = grad(f)(input);
-    auto expected = elementa::exp(input);
+    auto expected = exp(input);
 
     EXPECT_TRUE(matrices_approx_equal(analytical, expected));
 }
@@ -228,7 +228,7 @@ TEST(GradLog, Basic) {
     auto analytical = grad(f)(input);
 
     auto f_scalar = [](const matrix<double>& x) {
-        return elementa::sum(elementa::log(x));
+        return sum(log(x));
     };
     auto numerical = finite_diff_gradient(f_scalar, input);
 
@@ -244,7 +244,7 @@ TEST(GradSqrt, Basic) {
     auto analytical = grad(f)(input);
 
     auto f_scalar = [](const matrix<double>& x) {
-        return elementa::sum(elementa::sqrt(x));
+        return sum(sqrt(x));
     };
     auto numerical = finite_diff_gradient(f_scalar, input);
 
@@ -260,7 +260,7 @@ TEST(GradPow, Basic) {
     auto analytical = grad(f)(input);
 
     auto f_scalar = [](const matrix<double>& x) {
-        return elementa::sum(elementa::pow(x, 3.0));
+        return sum(pow(x, 3.0));
     };
     auto numerical = finite_diff_gradient(f_scalar, input);
 
@@ -280,7 +280,7 @@ TEST(GradDet, Basic) {
     auto analytical = grad(f)(A);
 
     auto f_scalar = [](const matrix<double>& x) {
-        return elementa::det(x);
+        return det(x);
     };
     auto numerical = finite_diff_gradient(f_scalar, A);
 
@@ -296,7 +296,7 @@ TEST(GradLogdet, Basic) {
     auto analytical = grad(f)(A);
 
     auto f_scalar = [](const matrix<double>& x) {
-        auto [sign, ld] = elementa::logdet(x);
+        auto [sign, ld] = logdet(x);
         return ld;
     };
     auto numerical = finite_diff_gradient(f_scalar, A);
@@ -313,7 +313,7 @@ TEST(GradInverse, Basic) {
     auto analytical = grad(f)(A);
 
     auto f_scalar = [](const matrix<double>& x) {
-        return elementa::sum(elementa::inverse(x));
+        return sum(inverse(x));
     };
     auto numerical = finite_diff_gradient(f_scalar, A);
 
@@ -332,7 +332,7 @@ TEST(GradSolve, WrtA) {
     auto analytical = grad(f)(A);
 
     auto f_scalar = [&b](const matrix<double>& A_) {
-        return elementa::sum(elementa::solve(A_, b));
+        return sum(solve(A_, b));
     };
     auto numerical = finite_diff_gradient(f_scalar, A);
 
@@ -351,7 +351,7 @@ TEST(GradSolve, WrtB) {
     auto analytical = grad(f)(b);
 
     auto f_scalar = [&A](const matrix<double>& b_) {
-        return elementa::sum(elementa::solve(A, b_));
+        return sum(solve(A, b_));
     };
     auto numerical = finite_diff_gradient(f_scalar, b);
 
@@ -371,7 +371,7 @@ TEST(GradChain, Composition) {
     auto analytical = grad(f)(input);
 
     auto f_scalar = [](const matrix<double>& x) {
-        return elementa::sum(elementa::exp(2.0 * x));
+        return sum(exp(2.0 * x));
     };
     auto numerical = finite_diff_gradient(f_scalar, input);
 
@@ -390,7 +390,7 @@ TEST(GradQuadratic, QuadraticForm) {
     auto analytical = grad(f)(x);
 
     auto f_scalar = [&A](const matrix<double>& x_) {
-        return elementa::sum(elementa::matmul(elementa::matmul(elementa::transpose(x_), A), x_));
+        return sum(matmul(matmul(transpose(x_), A), x_));
     };
     auto numerical = finite_diff_gradient(f_scalar, x);
 
@@ -407,7 +407,7 @@ TEST(GradLogSumExp, SumExp) {
     auto analytical = grad(f2)(input);
 
     auto f_scalar = [](const matrix<double>& x) {
-        return elementa::sum(elementa::exp(x));
+        return sum(exp(x));
     };
     auto numerical = finite_diff_gradient(f_scalar, input);
 
@@ -517,8 +517,8 @@ TEST(GradPractical, LinearRegression) {
     auto analytical = grad(loss)(x);
 
     auto loss_scalar = [&A](const matrix<double>& x_) {
-        auto Ax = elementa::matmul(A, x_);
-        return elementa::sum(elementa::hadamard(Ax, Ax));
+        auto Ax = matmul(A, x_);
+        return sum(hadamard(Ax, Ax));
     };
     auto numerical = finite_diff_gradient(loss_scalar, x);
 
@@ -535,7 +535,7 @@ TEST(GradPractical, Logdet) {
     auto analytical = grad(nll)(Sigma);
 
     auto nll_scalar = [](const matrix<double>& S) {
-        auto [sign, ld] = elementa::logdet(S);
+        auto [sign, ld] = logdet(S);
         return ld;
     };
     auto numerical = finite_diff_gradient(nll_scalar, Sigma, 1e-6);

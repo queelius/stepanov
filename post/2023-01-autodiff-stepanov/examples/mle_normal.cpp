@@ -1,17 +1,16 @@
 // mle_normal.cpp - Maximum Likelihood Estimation for Normal Distribution
 //
-// This example demonstrates using gradator to find the MLE parameters
+// This example demonstrates using autodiff to find the MLE parameters
 // of a univariate normal distribution using gradient descent.
 //
 // For data x_1, ..., x_n from N(mu, sigma^2), the MLE is:
 //   mu_hat = mean(x)
 
-#include <gradator.hpp>
+#include <stepanov/autodiff.hpp>
 #include <iostream>
 #include <random>
 
-using namespace gradator;
-using namespace elementa;
+using namespace stepanov;
 
 int main() {
     std::cout << "=== MLE for Normal Distribution ===\n\n";
@@ -29,7 +28,7 @@ int main() {
         data(i, 0) = dist(rng);
     }
 
-    double data_sum = elementa::sum(data);
+    double data_sum = sum(data);
 
     std::cout << "True parameters: mu = " << true_mu << ", sigma = " << true_sigma << "\n";
     std::cout << "Sample size: " << n << "\n\n";
@@ -37,20 +36,20 @@ int main() {
     // Analytical MLE (for comparison)
     double sample_mean = data_sum / n;
     auto centered = data - matrix<double>(n, 1, sample_mean);
-    double sample_var = elementa::sum(elementa::hadamard(centered, centered)) / n;
+    double sample_var = sum(hadamard(centered, centered)) / n;
 
     std::cout << "Analytical MLE:\n";
     std::cout << "  mu_hat = " << sample_mean << "\n";
     std::cout << "  sigma_hat = " << std::sqrt(sample_var) << "\n\n";
 
-    // Gradient descent MLE using gradator
+    // Gradient descent MLE using autodiff
     // Loss: sum((mu - x_i)^2) = n*mu^2 - 2*mu*sum(x_i) + sum(x_i^2)
     // Gradient: 2*n*mu - 2*sum(x_i)
     // At minimum: mu = sum(x_i)/n = sample_mean
 
-    // Define the loss function using gradator
+    // Define the loss function using autodiff
     // We'll use a simple quadratic: f(mu) = (mu - target)^2 where target = sample_mean
-    // This demonstrates gradator; in practice you'd use the full likelihood
+    // This demonstrates autodiff; in practice you'd use the full likelihood
     auto squared_loss = [sample_mean](const auto& mu) {
         // L = (mu - sample_mean)^2
         auto diff = mu - val(matrix<double>{{sample_mean}});

@@ -39,8 +39,6 @@ foreach(test ${tests})
     cmake_path(GET test PARENT_PATH folder)
     add_executable(${name} ${test})
     target_link_libraries(${name} PRIVATE stepanov mutatio GTest::gtest_main)
-    target_include_directories(${name} PRIVATE
-        ${folder} post/2021-03-elementa-stepanov post/2021-09-dual-stepanov
-        post/2023-01-autodiff-stepanov)
+    target_include_directories(${name} PRIVATE ${folder} post/2021-09-dual-stepanov)
     add_test(NAME ${name} COMMAND ${name})
 endforeach()

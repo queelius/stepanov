@@ -1,12 +1,13 @@
-// test_elementa.cpp - Tests for elementa linear algebra library
+// test_matrix.cpp - Tests for matrix.hpp
 //
 // Uses Google Test and verifies all matrix operations.
 
+#include <stepanov/matrix.hpp>
+
 #include <gtest/gtest.h>
-#include <elementa.hpp>
 #include <cmath>
 
-using namespace elementa;
+using namespace stepanov;
 
 // =============================================================================
 // Matrix Construction Tests
