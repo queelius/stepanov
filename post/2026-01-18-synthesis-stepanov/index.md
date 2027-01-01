@@ -35,7 +35,7 @@ What do these computations have in common?
 - Composing ten 3D rotations into one
 - Repeating a string n times
 
-The answer: they're all computed by the same twenty lines of code. Here it is:
+The answer: they're all computed by the same ten lines of code. Here it is:
 
 ```cpp
 template<monoid T, std::integral N>
@@ -227,7 +227,7 @@ constexpr mod_int<N> half(mod_int<N> x) {
 }
 ```
 
-Now `power()` works with modular integers. The same twenty lines compute modular exponentiation—the workhorse of public-key cryptography.
+Now `power()` works with modular integers. The same ten lines compute modular exponentiation—the workhorse of public-key cryptography.
 
 ---
 
