@@ -320,3 +320,34 @@ TEST(FunctionsTest, AgreesWithFiniteDifferences) {
         EXPECT_NEAR(differentiate(f, x).second, finite_diff::central_difference(f, x), 1e-8);
     }
 }
+
+// =============================================================================
+// At the edge of a function's domain
+// =============================================================================
+
+using D = dual<double>;
+
+TEST(EdgeTest, WholePowersOfNegativeNumbers) {
+    // x^2 at -3, with the exponent as a dual constant, a scalar, or in a jet
+    auto x = D::variable(-3.0);
+    EXPECT_EQ(pow(x, D::constant(2.0)).derivative(), -6.0);
+    EXPECT_EQ(pow(x, 2.0).derivative(), -6.0);
+    auto square = [](auto y) { using Y = decltype(y); return pow(y, Y(typename Y::value_type(2.0))); };
+    EXPECT_EQ(differentiate2(square, -3.0).second, 2.0);
+    EXPECT_EQ((derivatives<2>([](auto y) { return pow(y, 2.0); }, -3.0)), (std::array{9.0, -6.0, 2.0}));
+    EXPECT_EQ((derivatives<1>([](auto y) { return pow(y, -1.0); }, -2.0)), (std::array{-0.5, -0.25}));
+}
+
+TEST(EdgeTest, ConstantsKeepDerivativeZero) {
+    // The slope is infinite in each of these, but a constant does not move.
+    auto zero = D::constant(0.0), one = D::constant(1.0);
+    for (auto y : {sqrt(zero), cbrt(zero), pow(zero, 0.5), pow(zero, D::constant(0.5)),
+                   asin(one), acos(one), acosh(one), pow(D::variable(0.0), 0.0)})
+        EXPECT_EQ(y.derivative(), 0.0);
+}
+
+TEST(EdgeTest, SecondDerivativeWhereTheFirstIsZero) {
+    // sqrt(1 + x^2) is flat at 0, but curved: its second derivative is 1.
+    auto f = [](auto x) { using X = decltype(x); return sqrt(X(typename X::value_type(1)) + x * x); };
+    EXPECT_EQ(differentiate2(f, 0.0).second, 1.0);
+}

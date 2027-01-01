@@ -30,6 +30,7 @@
  */
 
 #include "algebra.hpp"
+#include "power.hpp"
 
 #include <array>
 #include <cmath>
@@ -240,6 +241,18 @@ constexpr std::pair<T, T> differentiate(F&& f, T x) {
  * This allows dual<dual<T>> to work correctly for second derivatives.
  */
 
+/// True if x is exactly 0 and, when x is itself a dual, is 0 in every derivative.
+template<typename T>
+constexpr bool is_zero(const T& x) { return x == T(0); }
+
+template<typename T>
+constexpr bool is_zero(const dual<T>& x) { return is_zero(x.value()) && is_zero(x.derivative()); }
+
+/// a * b, or 0 if a is exactly 0. A constant has derivative 0 even where the
+/// slope b is infinite or undefined, such as the slope of sqrt at 0.
+template<typename T>
+constexpr T chain(const T& a, const T& b) { return is_zero(a) ? a : a * b; }
+
 // =============================================================================
 // Basic functions
 // =============================================================================
@@ -249,7 +262,7 @@ constexpr dual<T> sqrt(const dual<T>& x) {
     using std::sqrt;
     T sqrt_val = sqrt(x.value());
     // d/dx sqrt(x) = 1/(2*sqrt(x))
-    return dual<T>(sqrt_val, x.derivative() / (T(2) * sqrt_val));
+    return dual<T>(sqrt_val, chain(x.derivative(), T(1) / (T(2) * sqrt_val)));
 }
 
 template<typename T>
@@ -257,7 +270,7 @@ constexpr dual<T> cbrt(const dual<T>& x) {
     using std::cbrt;
     T cbrt_val = cbrt(x.value());
     // d/dx cbrt(x) = 1/(3*cbrt(x)^2)
-    return dual<T>(cbrt_val, x.derivative() / (T(3) * cbrt_val * cbrt_val));
+    return dual<T>(cbrt_val, chain(x.derivative(), T(1) / (T(3) * cbrt_val * cbrt_val)));
 }
 
 template<typename T>
@@ -370,7 +383,7 @@ constexpr dual<T> asin(const dual<T>& x) {
     using std::sqrt;
     // d/dx asin(x) = 1/sqrt(1 - x^2)
     return dual<T>(asin(x.value()),
-                  x.derivative() / sqrt(T(1) - x.value() * x.value()));
+                  chain(x.derivative(), T(1) / sqrt(T(1) - x.value() * x.value())));
 }
 
 template<typename T>
@@ -379,7 +392,7 @@ constexpr dual<T> acos(const dual<T>& x) {
     using std::sqrt;
     // d/dx acos(x) = -1/sqrt(1 - x^2)
     return dual<T>(acos(x.value()),
-                  -x.derivative() / sqrt(T(1) - x.value() * x.value()));
+                  chain(-x.derivative(), T(1) / sqrt(T(1) - x.value() * x.value())));
 }
 
 template<typename T>
@@ -447,7 +460,7 @@ constexpr dual<T> acosh(const dual<T>& x) {
     using std::sqrt;
     // d/dx acosh(x) = 1/sqrt(x^2 - 1)
     return dual<T>(acosh(x.value()),
-                  x.derivative() / sqrt(x.value() * x.value() - T(1)));
+                  chain(x.derivative(), T(1) / sqrt(x.value() * x.value() - T(1))));
 }
 
 template<typename T>
@@ -467,13 +480,12 @@ constexpr dual<T> pow(const dual<T>& base, const dual<T>& exponent) {
     using std::pow;
     using std::log;
     // For f(x) = base^exponent where both are dual:
-    // ln(f) = exponent * ln(base)
-    // f'/f = exponent' * ln(base) + exponent * base'/base
-    // f' = f * (exponent' * ln(base) + exponent * base'/base)
+    // f' = base' * exponent * base^(exponent-1) + exponent' * f * ln(base)
+    // A constant exponent has no second term, so the base may be negative.
     T val = pow(base.value(), exponent.value());
-    T deriv = val * (exponent.derivative() * log(base.value()) +
-                     exponent.value() * base.derivative() / base.value());
-    return dual<T>(val, deriv);
+    T slope = chain(exponent.value(), pow(base.value(), exponent.value() - T(1)));
+    return dual<T>(val, chain(base.derivative(), slope) +
+                        chain(exponent.derivative(), chain(val, log(base.value()))));
 }
 
 template<typename T>
@@ -481,7 +493,7 @@ constexpr dual<T> pow(const dual<T>& base, T exponent) {
     using std::pow;
     // f(x) = x^n, f'(x) = n * x^(n-1)
     T val = pow(base.value(), exponent);
-    return dual<T>(val, base.derivative() * exponent * pow(base.value(), exponent - T(1)));
+    return dual<T>(val, chain(base.derivative(), chain(exponent, pow(base.value(), exponent - T(1)))));
 }
 
 template<typename T>
@@ -490,7 +502,7 @@ constexpr dual<T> pow(T base, const dual<T>& exponent) {
     using std::log;
     // f(x) = a^x, f'(x) = a^x * ln(a)
     T val = pow(base, exponent.value());
-    return dual<T>(val, exponent.derivative() * val * log(base));
+    return dual<T>(val, chain(exponent.derivative(), chain(val, log(base))));
 }
 
 // =============================================================================
@@ -895,6 +907,11 @@ jet<T, N> cos(const jet<T, N>& x) {
 
 template<typename T, std::size_t N>
 jet<T, N> pow(const jet<T, N>& base, T exponent) {
+    // Whole powers by multiplication, which also works for f <= 0
+    if (std::trunc(exponent) == exponent && std::abs(exponent) < T(1e9)) {
+        auto p = power(base, static_cast<long>(std::abs(exponent)));
+        return exponent < T(0) ? T(1) / p : p;
+    }
     // f^a = exp(a * log(f))
     return exp(exponent * log(base));
 }
