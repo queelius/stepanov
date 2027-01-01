@@ -388,8 +388,8 @@ struct integration_result {
 };
 
 /**
- * Integrate with error estimate using Gauss-Kronrod.
- * Compares n-point and (2n+1)-point rules.
+ * Integrate with error estimate: adaptive Simpson, compared with the
+ * 5-point Gauss-Legendre rule.
  *
  * NOTE: Constrained to std::floating_point because it uses gauss_legendre
  * which requires pre-computed irrational nodes.

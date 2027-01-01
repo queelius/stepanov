@@ -826,15 +826,16 @@ std::optional<T> find_root_newton(
 }
 
 /**
- * Find all real roots in a given interval.
+ * Find real roots in a given interval.
  *
- * Uses Newton's method with multiple starting points to find distinct roots.
+ * Uses Newton's method with multiple starting points. It can miss a root that
+ * lies between others, and repeat one where the polynomial is nearly flat.
  *
  * @param p The polynomial
  * @param lower Lower bound of search interval
  * @param upper Upper bound of search interval
  * @param num_samples Number of starting points
- * @return Vector of distinct roots found
+ * @return Vector of the roots found, in order
  */
 template<typename T>
     requires ordered_field<T>

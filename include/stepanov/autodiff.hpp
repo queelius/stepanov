@@ -925,7 +925,7 @@ auto solve(const val<M>& A, const var<M>& B) -> var<M> {
 // 5. Returns the gradient
 //
 // Usage:
-//   auto f = [](auto x) { return sum(x * x); };
+//   auto f = [](auto x) { return sum(hadamard(x, x)); };
 //   auto df = grad(f);
 //   matrix<double> gradient = df(input);  // = 2 * input
 
@@ -963,11 +963,8 @@ auto grad_with_graph(F&& f) {
 // hessian(f) computes the Hessian matrix (matrix of second derivatives).
 // For f: R^n -> R, the Hessian H_ij = ∂²f/∂x_i∂x_j
 //
-// Implementation: Compute grad(grad(f)) by running AD twice.
-// This works because our implementation supports higher-order derivatives.
-//
-// Note: For pedagogical clarity, we compute Hessian column-by-column
-// using the gradient of the gradient. This is O(n) backward passes.
+// Implementation: central differences of grad(f), one column at a time, so the
+// result is approximate. This is O(n) backward passes.
 
 template <typename F>
 auto hessian(F&& f) {
