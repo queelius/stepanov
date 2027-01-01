@@ -3,14 +3,13 @@
  * @brief Tests for higher-order derivatives via dual2 and jets
  */
 
-#include <dual/dual.hpp>
+#include <stepanov/dual.hpp>
+
 #include <gtest/gtest.h>
 #include <cmath>
 #include <numbers>
 
-using dual::differentiate2;
-using dual::jet;
-using dual::derivatives;
+using namespace stepanov;
 
 constexpr double tol = 1e-9;
 

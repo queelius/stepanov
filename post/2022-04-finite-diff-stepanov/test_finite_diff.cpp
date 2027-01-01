@@ -3,12 +3,13 @@
  * @brief Tests for finite difference numerical differentiation
  */
 
-#include "finite_diff.hpp"
+#include <stepanov/finite_diff.hpp>
+
 #include <gtest/gtest.h>
 #include <cmath>
 #include <numbers>
 
-using namespace finite_diff;
+using namespace stepanov::finite_diff;
 
 // =============================================================================
 // Helper: Known functions with exact derivatives

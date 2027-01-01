@@ -3,19 +3,13 @@
  * @brief Tests for gradient, Jacobian, and Hessian computation
  */
 
-#include <dual/dual.hpp>
+#include <stepanov/dual.hpp>
+
 #include <gtest/gtest.h>
 #include <cmath>
 #include <numbers>
 
-using dual::gradient;
-using dual::jacobian;
-using dual::hessian;
-using dual::directional_derivative;
-using dual::jacobian_vector_product;
-using dual::gradient_norm;
-using dual::is_stationary_point;
-using dual::value_and_gradient;
+using namespace stepanov;
 
 constexpr double tol = 1e-9;
 
@@ -75,7 +69,6 @@ TEST(GradientTest, FixedSize) {
     // df/dy = -sin(x) * sin(y)
     auto f = [](const auto& v) {
         using std::sin; using std::cos;
-        using dual::sin; using dual::cos;
         return sin(v[0]) * cos(v[1]);
     };
 
@@ -127,7 +120,6 @@ TEST(JacobianTest, PolarToCartesian) {
     // J = [[cos(theta), -r*sin(theta)], [sin(theta), r*cos(theta)]]
     auto f = [](const auto& v) {
         using std::sin; using std::cos;
-        using dual::sin; using dual::cos;
         return std::vector{v[0]*cos(v[1]), v[0]*sin(v[1])};
     };
 
@@ -186,7 +178,6 @@ TEST(HessianTest, ExpFunction) {
     // All second derivatives equal exp(x + y)
     auto f = [](const auto& v) {
         using std::exp;
-        using dual::exp;
         return exp(v[0] + v[1]);
     };
 

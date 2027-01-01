@@ -31,7 +31,9 @@
 #include <limits>
 #include <stdexcept>
 
-namespace finite_diff {
+// In a namespace of its own because dual.hpp also has gradient, jacobian and
+// hessian. Those are exact, these are approximate.
+namespace stepanov::finite_diff {
 
 // =============================================================================
 // Concepts
@@ -57,20 +59,22 @@ concept VectorFunction = requires(F f, std::vector<T> x) {
  */
 template<std::floating_point T>
 struct optimal_h {
+    // const, not constexpr: std::sqrt is a constant expression only in GCC.
+
     // Machine epsilon for type T
     static constexpr T eps = std::numeric_limits<T>::epsilon();
 
     // Forward/backward difference: error = O(h) + O(ε/h)
     // Optimal: h = √(ε) ≈ 1.5e-8 for double
-    static constexpr T forward = std::sqrt(eps);
+    static inline const T forward = std::sqrt(eps);
 
     // Central difference: error = O(h²) + O(ε/h)
     // Optimal: h = ε^(1/3) ≈ 6e-6 for double
-    static constexpr T central = std::cbrt(eps);
+    static inline const T central = std::cbrt(eps);
 
     // Five-point stencil: error = O(h⁴) + O(ε/h)
     // Optimal: h = ε^(1/5) ≈ 7e-4 for double
-    static constexpr T five_point = std::pow(eps, T(0.2));
+    static inline const T five_point = std::pow(eps, T(0.2));
 };
 
 // =============================================================================
@@ -340,4 +344,4 @@ comparison_result<T> compare(F&& f, T x, T exact_derivative, T h = optimal_h<T>:
     return {fd, exact_derivative, abs_err, rel_err};
 }
 
-} // namespace finite_diff
+} // namespace stepanov::finite_diff

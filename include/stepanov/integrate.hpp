@@ -23,15 +23,17 @@
  * at the boundary. Midpoint doesn't evaluate at endpoints!
  */
 
+#include "algebra.hpp"
+
+#include <array>
 #include <cmath>
 #include <concepts>
 #include <functional>
-#include <array>
-#include <utility>
-#include <stdexcept>
 #include <limits>
+#include <stdexcept>
+#include <utility>
 
-namespace integration {
+namespace stepanov {
 
 // =============================================================================
 // Concepts: Stepanov-style minimal operations
@@ -48,62 +50,9 @@ namespace integration {
  *   - Ordering (<) for adaptive methods
  *   - Construction from small integers (for weights like 2, 4, 6)
  *
- * This allows rational<T>, dual<T>, and user-defined types to work
+ * This allows rat<T>, dual<T>, and user-defined types to work
  * automatically—no special-casing required.
  */
-
-template<typename T>
-concept has_add = requires(T a, T b) {
-    { a + b } -> std::convertible_to<T>;
-};
-
-template<typename T>
-concept has_sub = requires(T a, T b) {
-    { a - b } -> std::convertible_to<T>;
-};
-
-template<typename T>
-concept has_mul = requires(T a, T b) {
-    { a * b } -> std::convertible_to<T>;
-};
-
-template<typename T>
-concept has_div = requires(T a, T b) {
-    { a / b } -> std::convertible_to<T>;
-};
-
-template<typename T>
-concept has_neg = requires(T a) {
-    { -a } -> std::convertible_to<T>;
-};
-
-template<typename T>
-concept has_order = requires(T a, T b) {
-    { a < b } -> std::convertible_to<bool>;
-};
-
-/**
- * ordered_field: The algebraic structure needed for numerical integration.
- *
- * A field with ordering and small integer construction. This is the MINIMAL
- * requirement—any type satisfying this works with midpoint_rule, trapezoidal_rule,
- * simpsons_rule, and the composite versions.
- *
- * Examples of types satisfying ordered_field:
- *   - double, float (built-in)
- *   - rational<int> (exact fractions)
- *   - dual<double> (automatic differentiation)
- *   - interval<double> (interval arithmetic)
- *   - User-defined real number types
- */
-template<typename T>
-concept ordered_field =
-    has_add<T> && has_sub<T> && has_mul<T> && has_div<T> && has_neg<T> && has_order<T> &&
-    requires {
-        T(0);  // Additive identity
-        T(1);  // Multiplicative identity
-        T(2);  // Small integers for weights
-    };
 
 // =============================================================================
 // ADL-discoverable abs()
@@ -114,7 +63,7 @@ concept ordered_field =
  *
  * For adaptive methods, we need abs() to measure error. This default
  * implementation works for any ordered type. Custom types can provide
- * their own abs() via ADL (like rational<T> already does).
+ * their own abs() via ADL (like rat<T> already does).
  */
 template<typename T>
     requires ordered_field<T> && (!std::floating_point<T>)
@@ -141,7 +90,7 @@ concept Integrand = requires(F f, T x) {
  * Uses the value at the center. Error: O(h³) per interval.
  * Better than trapezoidal for smooth functions!
  *
- * Works with any ordered_field: double, rational<int>, dual<double>, etc.
+ * Works with any ordered_field: double, rat<int>, dual<double>, etc.
  */
 template<typename T, Integrand<T> F>
     requires ordered_field<T>
@@ -154,7 +103,7 @@ T midpoint_rule(F&& f, T a, T b) {
  *
  * Linear interpolation between endpoints. Error: O(h³) per interval.
  *
- * Works with any ordered_field: double, rational<int>, dual<double>, etc.
+ * Works with any ordered_field: double, rat<int>, dual<double>, etc.
  */
 template<typename T, Integrand<T> F>
     requires ordered_field<T>
@@ -168,7 +117,7 @@ T trapezoidal_rule(F&& f, T a, T b) {
  * Quadratic interpolation through three points. Error: O(h⁵) per interval.
  * Exact for polynomials up to degree 3 (bonus degree!).
  *
- * Works with any ordered_field: double, rational<int>, dual<double>, etc.
+ * Works with any ordered_field: double, rat<int>, dual<double>, etc.
  */
 template<typename T, Integrand<T> F>
     requires ordered_field<T>
@@ -185,7 +134,7 @@ T simpsons_rule(F&& f, T a, T b) {
  * Composite midpoint: Divide [a,b] into n subintervals.
  * Error: O(h²) where h = (b-a)/n
  *
- * Works with any ordered_field: double, rational<int>, dual<double>, etc.
+ * Works with any ordered_field: double, rat<int>, dual<double>, etc.
  */
 template<typename T, Integrand<T> F>
     requires ordered_field<T>
@@ -206,7 +155,7 @@ T composite_midpoint(F&& f, T a, T b, int n) {
  * Special property: For periodic functions on a full period,
  * convergence is exponentially fast (spectral accuracy)!
  *
- * Works with any ordered_field: double, rational<int>, dual<double>, etc.
+ * Works with any ordered_field: double, rat<int>, dual<double>, etc.
  */
 template<typename T, Integrand<T> F>
     requires ordered_field<T>
@@ -223,7 +172,7 @@ T composite_trapezoidal(F&& f, T a, T b, int n) {
  * Composite Simpson's: Requires even number of intervals.
  * Error: O(h⁴) where h = (b-a)/n
  *
- * Works with any ordered_field: double, rational<int>, dual<double>, etc.
+ * Works with any ordered_field: double, rat<int>, dual<double>, etc.
  */
 template<typename T, Integrand<T> F>
     requires ordered_field<T>
@@ -362,7 +311,7 @@ T gauss_legendre(F&& f, T a, T b) {
 template<typename T, Integrand<T> F>
     requires ordered_field<T>
 T adaptive_simpsons(F&& f, T a, T b, T tolerance, int max_depth = 50) {
-    // ADL-discoverable abs: uses integration::abs for non-floating-point ordered fields,
+    // ADL-discoverable abs: uses stepanov::abs for non-floating-point ordered fields,
     // std::abs for floating-point, or custom abs() via ADL for user types
     using std::abs;
 
@@ -506,4 +455,4 @@ T integrate_semi_infinite(F&& f, T tolerance = T(1e-8)) {
     return integrate(g, T(0), T(1) - T(1e-10), tolerance);
 }
 
-} // namespace integration
+} // namespace stepanov

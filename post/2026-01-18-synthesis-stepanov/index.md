@@ -150,10 +150,7 @@ The [integration](/post/2023-08-integration-stepanov/) module needs an ordered f
 
 ```cpp
 template<typename T>
-concept ordered_field =
-    has_add<T> && has_sub<T> && has_mul<T> && has_div<T> &&
-    has_neg<T> && has_order<T> &&
-    requires { T(0); T(1); T(2); };
+concept ordered_field = field<T> && std::totally_ordered<T>;
 ```
 
 The [elementa](/post/2021-03-elementa-stepanov/) matrix library needs:
@@ -261,7 +258,7 @@ double result = integrate([](double x) { return std::sin(x); }, 0.0, M_PI);
 Now here's the magic. Because `integrate` is written generically—requiring only an ordered field—it works with dual numbers:
 
 ```cpp
-using D = dual::dual<double>;
+using D = stepanov::dual<double>;
 
 D a = D::variable(1.0);  // Parameter to differentiate
 auto f = [&a](D x) { return a * x * x; };

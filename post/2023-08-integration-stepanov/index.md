@@ -39,12 +39,12 @@ Different rules choose different nodes x_i and weights w_i, trading off accuracy
 ## Quick Start
 
 ```cpp
-#include <integration/integrate.hpp>
+#include <stepanov/integrate.hpp>
 #include <cmath>
 #include <iostream>
 
 int main() {
-    using namespace integration;
+    using namespace stepanov;
 
     // integral from 0 to pi of sin(x) dx = 2
     double result = integrate([](double x) { return std::sin(x); }, 0.0, 3.14159265);
@@ -154,11 +154,9 @@ For numerical integration:
 We capture this as the `ordered_field` concept:
 
 ```cpp
+// ring is +, -, * with 0 and 1. field adds /.
 template<typename T>
-concept ordered_field =
-    has_add<T> && has_sub<T> && has_mul<T> && has_div<T> &&
-    has_neg<T> && has_order<T> &&
-    requires { T(0); T(1); T(2); };
+concept ordered_field = field<T> && std::totally_ordered<T>;
 
 // GOOD: Works with ANY ordered field
 template<typename T, Integrand<T> F>
@@ -171,11 +169,11 @@ T midpoint_rule(F&& f, T a, T b);
 With dual numbers, you can compute derivatives of integrals automatically:
 
 ```cpp
-#include <integration/integrate.hpp>
-#include <dual/dual.hpp>
+#include <stepanov/integrate.hpp>
+#include <stepanov/dual.hpp>
 
 // Compute d/da integral from 0 to 1 of a*x^2 dx
-using D = dual::dual<double>;
+using D = stepanov::dual<double>;
 
 D a = D::variable(1.0);  // Parameter to differentiate
 auto f = [&a](D x) { return a * x * x; };

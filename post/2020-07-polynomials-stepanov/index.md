@@ -43,10 +43,10 @@ E gcd(E a, E b) {
 ## Quick Start
 
 ```cpp
-#include <polynomials/polynomial.hpp>
+#include <stepanov/polynomial.hpp>
 #include <iostream>
 
-using namespace poly;
+using namespace stepanov;
 
 int main() {
     // Create polynomial x^2 - 1 = (x-1)(x+1)

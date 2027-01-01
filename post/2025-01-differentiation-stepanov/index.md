@@ -192,7 +192,7 @@ auto ad_grad = grad(f)(x);
 auto fd_grad = finite_diff::gradient(f, x);
 
 // Should match within tolerance
-REQUIRE(approx_equal(ad_grad, fd_grad, 1e-4, 1e-6));
+EXPECT_TRUE(approx_equal(ad_grad, fd_grad, 1e-4, 1e-6));
 ```
 
 Finite differences are slow and approximate, but they don't lie. If your AD implementation disagrees with finite differences, the AD is wrong.

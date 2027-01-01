@@ -3,13 +3,14 @@
  * @brief Tests for numerical integration (quadrature)
  */
 
-#include "integrate.hpp"
-#include <dual/dual.hpp>  // For dual number tests
+#include <stepanov/integrate.hpp>
+#include <stepanov/dual.hpp>
+
 #include <gtest/gtest.h>
 #include <cmath>
 #include <numbers>
 
-using namespace integration;
+using namespace stepanov;
 
 // =============================================================================
 // Test Functions with Known Integrals
@@ -245,7 +246,7 @@ TEST(IntegrationTest, LambdaFunction) {
 TEST(GenericIntegrationTest, DualMidpointRule) {
     // Test midpoint_rule with dual numbers
     // f(x) = x² → ∫[0,1] x² dx = 1/3
-    using D = dual::dual<double>;
+    using D = dual<double>;
 
     auto f = [](D x) { return x * x; };
     D result = midpoint_rule(f, D(0.0), D(1.0));
@@ -257,7 +258,7 @@ TEST(GenericIntegrationTest, DualMidpointRule) {
 TEST(GenericIntegrationTest, DualTrapezoidalRule) {
     // Test trapezoidal_rule with dual numbers
     // f(x) = x → ∫[0,1] x dx = 1/2
-    using D = dual::dual<double>;
+    using D = dual<double>;
 
     auto f = [](D x) { return x; };
     D result = trapezoidal_rule(f, D(0.0), D(1.0));
@@ -269,7 +270,7 @@ TEST(GenericIntegrationTest, DualTrapezoidalRule) {
 TEST(GenericIntegrationTest, DualSimpsonsRule) {
     // Test Simpson's rule with dual numbers
     // f(x) = x³ → ∫[0,1] x³ dx = 1/4
-    using D = dual::dual<double>;
+    using D = dual<double>;
 
     auto f = [](D x) { return x * x * x; };
     D result = simpsons_rule(f, D(0.0), D(1.0));
@@ -280,7 +281,7 @@ TEST(GenericIntegrationTest, DualSimpsonsRule) {
 
 TEST(GenericIntegrationTest, DualCompositeMidpoint) {
     // Composite midpoint with dual numbers
-    using D = dual::dual<double>;
+    using D = dual<double>;
 
     auto f = [](D x) { return x * x; };  // x²
     D result = composite_midpoint(f, D(0.0), D(1.0), 100);
@@ -291,7 +292,7 @@ TEST(GenericIntegrationTest, DualCompositeMidpoint) {
 
 TEST(GenericIntegrationTest, DualCompositeTrapezoidal) {
     // Composite trapezoidal with dual numbers
-    using D = dual::dual<double>;
+    using D = dual<double>;
 
     auto f = [](D x) { return x * x; };
     D result = composite_trapezoidal(f, D(0.0), D(1.0), 100);
@@ -301,7 +302,7 @@ TEST(GenericIntegrationTest, DualCompositeTrapezoidal) {
 
 TEST(GenericIntegrationTest, DualCompositeSimpson) {
     // Composite Simpson's with dual numbers
-    using D = dual::dual<double>;
+    using D = dual<double>;
 
     auto f = [](D x) { return x * x; };
     D result = composite_simpsons(f, D(0.0), D(1.0), 100);
@@ -315,10 +316,10 @@ TEST(GenericIntegrationTest, DerivativeOfIntegralViaParameter) {
     // Compute ∂/∂a ∫[0,1] a·x² dx using dual numbers.
     // By Leibniz rule: ∂/∂a ∫[0,1] a·x² dx = ∫[0,1] x² dx = 1/3
     //
-    // We'll integrate f(x) = a·x² where a = dual::variable(1.0),
+    // We'll integrate f(x) = a·x² where a = dual<double>::variable(1.0),
     // and the derivative() of the result gives us ∂/∂a of the integral.
 
-    using D = dual::dual<double>;
+    using D = dual<double>;
 
     // Parameter 'a' as a variable for differentiation
     D a = D::variable(1.0);
@@ -347,13 +348,13 @@ TEST(GenericIntegrationTest, DerivativeOfIntegralNonlinear) {
     // Derivative w.r.t. a: d/da[(1-cos(a))/a] = (a·sin(a) - 1 + cos(a))/a²
     // At a=1: (sin(1) - 1 + cos(1))/1 ≈ 0.3818
 
-    using D = dual::dual<double>;
+    using D = dual<double>;
 
     D a = D::variable(1.0);
 
     auto f = [&a](D x) {
         // sin(a*x) using dual sin
-        return dual::sin(a * x);
+        return sin(a * x);
     };
 
     D result = composite_simpsons(f, D::constant(0.0), D::constant(1.0), 200);
@@ -369,7 +370,7 @@ TEST(GenericIntegrationTest, DerivativeOfIntegralNonlinear) {
 
 TEST(GenericIntegrationTest, AdaptiveWithDual) {
     // Test adaptive Simpson's with dual numbers
-    using D = dual::dual<double>;
+    using D = dual<double>;
 
     auto f = [](D x) { return x * x; };
 
@@ -382,7 +383,7 @@ TEST(GenericIntegrationTest, AdaptiveWithDual) {
 
 TEST(GenericIntegrationTest, IntegrateWithDual) {
     // Test the integrate() convenience function with dual numbers
-    using D = dual::dual<double>;
+    using D = dual<double>;
 
     auto f = [](D x) { return x * x * x; };  // x³
 

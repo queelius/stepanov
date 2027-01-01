@@ -5,11 +5,12 @@
  * THIS IS THE KEY INSIGHT: The same GCD algorithm works for integers and polynomials.
  */
 
-#include <polynomials/polynomial.hpp>
+#include <stepanov/polynomial.hpp>
+
 #include <gtest/gtest.h>
 #include <cmath>
 
-using namespace poly;
+using namespace stepanov;
 
 constexpr double tol = 1e-10;
 

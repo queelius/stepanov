@@ -3,11 +3,12 @@
  * @brief Tests for polynomial evaluation and calculus operations
  */
 
-#include <polynomials/polynomial.hpp>
+#include <stepanov/polynomial.hpp>
+
 #include <gtest/gtest.h>
 #include <cmath>
 
-using namespace poly;
+using namespace stepanov;
 
 constexpr double tol = 1e-10;
 

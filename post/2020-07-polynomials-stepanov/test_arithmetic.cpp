@@ -3,10 +3,11 @@
  * @brief Tests for polynomial arithmetic operations
  */
 
-#include <polynomials/polynomial.hpp>
+#include <stepanov/polynomial.hpp>
+
 #include <gtest/gtest.h>
 
-using namespace poly;
+using namespace stepanov;
 
 // =============================================================================
 // Construction tests

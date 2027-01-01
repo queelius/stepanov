@@ -29,11 +29,11 @@ Dual numbers are a simple yet powerful technique for computing exact derivatives
 ## Quick Start
 
 ```cpp
-#include <dual/dual.hpp>
+#include <stepanov/dual.hpp>
 #include <iostream>
 
 int main() {
-    using namespace dual;
+    using namespace stepanov;
 
     // Create a dual variable at x = 2
     auto x = dual<double>::variable(2.0);

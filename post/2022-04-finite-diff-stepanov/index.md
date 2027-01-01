@@ -30,12 +30,12 @@ We cannot take h = 0 on a computer, but we can choose small h. The art of numeri
 ## Quick Start
 
 ```cpp
-#include <finite-diff/finite_diff.hpp>
+#include <stepanov/finite_diff.hpp>
 #include <cmath>
 #include <iostream>
 
 int main() {
-    using namespace finite_diff;
+    using namespace stepanov::finite_diff;
 
     // Derivative of sin(x) at x = 1
     auto f = [](double x) { return std::sin(x); };
