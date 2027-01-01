@@ -560,7 +560,13 @@ struct lu_result {
 //
 // Partial pivoting improves numerical stability by avoiding division
 // by small numbers.
+//
+// The matrix is singular if some column has no pivot left. Rounding can leave
+// a tiny number where 0 belongs, so entry (i, j) counts as 0 when it is tiny
+// next to size(i, j), the sum of the absolute values it was computed from.
+// Scaling a row or a column scales both, and so does not change the answer.
 template <Matrix M>
+    requires std::floating_point<typename M::scalar_type>
 [[nodiscard]] auto lu(const M& A) -> lu_result<typename M::scalar_type> {
     if (A.rows() != A.cols()) {
         throw std::invalid_argument("LU decomposition requires a square matrix");
@@ -570,10 +576,11 @@ template <Matrix M>
     auto n = A.rows();
 
     // Work on a copy - this will become U
-    matrix<T> U(n, n);
+    matrix<T> U(n, n), size(n, n);
     for (std::size_t i = 0; i < n; ++i) {
         for (std::size_t j = 0; j < n; ++j) {
             U(i, j) = A(i, j);
+            size(i, j) = std::abs(A(i, j));
         }
     }
 
@@ -587,8 +594,8 @@ template <Matrix M>
     int sign = 1;
     bool singular = false;
 
-    // Tolerance for singularity detection
-    constexpr T eps = std::numeric_limits<T>::epsilon() * T{100};
+    // Each step rounds a few times, and there are at most n steps
+    const T eps = std::numeric_limits<T>::epsilon() * static_cast<T>(8 * n);
 
     for (std::size_t k = 0; k < n; ++k) {
         // Find pivot: largest absolute value in column k, rows k to n-1
@@ -603,7 +610,7 @@ template <Matrix M>
         }
 
         // Check for singularity
-        if (pivot_val < eps) {
+        if (pivot_val == T{0}) {
             singular = true;
             continue;  // Skip this column
         }
@@ -613,6 +620,7 @@ template <Matrix M>
             // Swap in U
             for (std::size_t j = 0; j < n; ++j) {
                 std::swap(U(k, j), U(pivot_row, j));
+                std::swap(size(k, j), size(pivot_row, j));
             }
             // Swap in L (only the part we've computed so far)
             for (std::size_t j = 0; j < k; ++j) {
@@ -633,6 +641,8 @@ template <Matrix M>
             U(i, k) = T{0};  // Explicitly zero (would be zero anyway)
             for (std::size_t j = k + 1; j < n; ++j) {
                 U(i, j) -= mult * U(k, j);
+                size(i, j) += std::abs(mult) * size(k, j);
+                if (std::abs(U(i, j)) <= eps * size(i, j)) U(i, j) = T{0};
             }
         }
     }
@@ -899,7 +909,7 @@ template <Matrix M>
         for (std::size_t j = 0; j < A.cols(); ++j) {
             auto diff = std::abs(A(i, j) - B(i, j));
             auto tol = atol + rtol * std::abs(B(i, j));
-            if (diff > tol) {
+            if (!(diff <= tol)) {  // also false for NaN
                 return false;
             }
         }

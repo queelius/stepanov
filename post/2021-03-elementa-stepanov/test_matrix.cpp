@@ -367,6 +367,22 @@ TEST(Determinant, IdentityIsOne) {
     EXPECT_NEAR(det(I), 1.0, 1e-10);
 }
 
+TEST(LU, SingularDoesNotDependOnUnits) {
+    // Measuring in other units multiplies rows and columns. That changes
+    // neither a good matrix nor one whose rows depend on each other.
+    for (double s : {1e-15, 1.0, 1e6, 1e15}) {
+        EXPECT_TRUE(approx_equal(inverse(s * eye<double>(3)), (1 / s) * eye<double>(3), 1e-12, 0.0));
+        EXPECT_THROW((void)inverse(s * matrix<double>{{1, 2, 3}, {4, 5, 6}, {7, 8, 9}}), std::runtime_error);
+    }
+    matrix<double> mixed{{1e20, 1}, {1, 2e-20}};
+    EXPECT_TRUE(approx_equal(inverse(mixed), matrix<double>{{2e-20, -1}, {-1, 1e20}}, 1e-12, 0.0));
+}
+
+TEST(Comparison, NanIsNotApproximatelyEqual) {
+    matrix<double> nan{{std::nan("")}};
+    EXPECT_FALSE(approx_equal(nan, nan));
+}
+
 TEST(Determinant, SingularIsZero) {
     matrix<double> A{{1, 2}, {2, 4}};
     EXPECT_NEAR(det(A), 0.0, 1e-10);
