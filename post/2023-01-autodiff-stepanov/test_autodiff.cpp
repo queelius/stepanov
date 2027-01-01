@@ -287,6 +287,31 @@ TEST(GradDet, Basic) {
     EXPECT_TRUE(matrices_approx_equal(analytical, numerical, 1e-3, 1e-5));
 }
 
+TEST(GradDet, SingularMatrix) {
+    // There is no inverse, but det is a polynomial and has a gradient anyway.
+    auto df = grad([](auto A) { return det(A); });
+    EXPECT_EQ(df(matrix<double>{{1, 2}, {2, 4}}), (matrix<double>{{4, -2}, {-2, 1}}));
+    EXPECT_EQ(df(matrix<double>{{0}}), (matrix<double>{{1}}));
+}
+
+TEST(Graph, BackwardTwiceGivesTheSameGradient) {
+    graph g;
+    auto x = g.make_var(3.0);
+    auto y = x + x;
+    g.backward(y);
+    g.backward(y);
+    EXPECT_EQ(g.gradient(x), 2.0);
+}
+
+TEST(Graph, ValuesStayPutAsTheGraphGrows) {
+    graph g;
+    auto x = g.make_var(3.0);
+    const double& value = x.value();
+    auto y = x;
+    for (int i = 0; i < 100; ++i) y = y + x;
+    EXPECT_EQ(&value, &x.value());
+}
+
 TEST(GradLogdet, Basic) {
     auto f = [](const auto& x) {
         return logdet(x);

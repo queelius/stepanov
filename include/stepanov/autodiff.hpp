@@ -18,6 +18,7 @@
 
 #include <any>
 #include <cmath>
+#include <deque>
 #include <functional>
 #include <limits>
 #include <memory>
@@ -104,7 +105,7 @@ struct node {
 //   auto dx = g.gradient(x);
 class graph {
 private:
-    std::vector<node> nodes_;
+    std::deque<node> nodes_;  // a deque, so that value() stays valid as the graph grows
 
 public:
     graph() = default;
@@ -173,6 +174,7 @@ public:
     // -------------------------------------------------------------------------
 
     // Execute backward pass starting from output node.
+    // Gradients of an earlier pass are cleared first.
     // This implements reverse-mode automatic differentiation:
     // 1. Initialize output gradient to 1 (or identity matrix)
     // 2. Traverse nodes in reverse topological order
@@ -180,6 +182,7 @@ public:
     template <typename T>
     void backward(node_id output_id) {
         auto& output_node = nodes_.at(output_id.index);
+        zero_grad();
 
         // Initialize output gradient
         // For scalars: gradient is 1
@@ -764,7 +767,8 @@ auto pow(const var<M>& x, typename M::scalar_type p) -> var<M> {
 // -----------------------------------------------------------------------------
 // Determinant: d = det(A)
 // Jacobian: ∂d/∂A = det(A) * (A^-1)^T = d * A^(-T)
-// This is the classic matrix calculus result
+// This is the classic matrix calculus result. A singular A has no inverse, but
+// det is linear in each row, so ∂d/∂A_ij is det(A) with row i replaced by e_j.
 // -----------------------------------------------------------------------------
 template <Matrix M>
 auto det(const var<M>& A) -> var<typename M::scalar_type> {
@@ -778,6 +782,18 @@ auto det(const var<M>& A) -> var<typename M::scalar_type> {
         {A.id()},
         [a_id = A.id(), Av, d](graph& g, const std::any& out_grad) {
             auto grad = std::any_cast<S>(out_grad);
+            if (d == S{0}) {
+                matrix<S> cofactors(Av.rows(), Av.cols());
+                for (std::size_t i = 0; i < Av.rows(); ++i) {
+                    for (std::size_t j = 0; j < Av.cols(); ++j) {
+                        M B = Av;
+                        for (std::size_t k = 0; k < Av.cols(); ++k) B(i, k) = S(k == j);
+                        cofactors(i, j) = det(B);
+                    }
+                }
+                g.accumulate_gradient(a_id, cofactors * grad);
+                return;
+            }
             // ∂L/∂A = grad * det(A) * A^(-T)
             auto Ainv_T = transpose(inverse(Av));
             g.accumulate_gradient(a_id, Ainv_T * (grad * d));
