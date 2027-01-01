@@ -81,6 +81,17 @@ TEST(KbnSumTest, Combination) {
     EXPECT_DOUBLE_EQ(a.eval(), 10.0);
 }
 
+TEST(KbnSumTest, CombinationKeepsLostBits) {
+    // Each side holds a 1 that only its compensation term remembers.
+    kbn_sum<double> a, b;
+    a += 1.0;
+    a += 1e100;
+    b += 1.0;
+    b += -1e100;
+    a += b;
+    EXPECT_EQ(a.eval(), 2.0);
+}
+
 TEST(KbnSumTest, ExplicitConversion) {
     kbn_sum<double> s;
     s += 3.14;

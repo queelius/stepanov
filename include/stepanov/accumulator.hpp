@@ -88,7 +88,9 @@ public:
     }
 
     constexpr kbn_sum& operator+=(const kbn_sum& other) {
-        return *this += other.eval();
+        *this += other.sum_;
+        comp_ += other.comp_;  // added last, so that its bits are not lost
+        return *this;
     }
 
     constexpr T eval() const { return sum_ + comp_; }
