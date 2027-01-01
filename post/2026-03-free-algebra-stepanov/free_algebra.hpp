@@ -27,6 +27,7 @@
 #include <functional>
 #include <map>
 #include <numeric>
+#include <string>
 #include <vector>
 
 namespace stepanov {

@@ -40,3 +40,7 @@ foreach(test ${tests})
     target_link_libraries(${name} PRIVATE stepanov mutatio GTest::gtest_main)
     add_test(NAME ${name} COMMAND ${name})
 endforeach()
+
+# The complete programs printed in the README and the posts must work too.
+add_test(NAME programs_in_posts
+    COMMAND python3 ${CMAKE_CURRENT_SOURCE_DIR}/scripts/check_programs.py ${CMAKE_CXX_COMPILER})

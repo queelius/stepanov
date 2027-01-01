@@ -21,6 +21,7 @@
 
 #include <concepts>
 #include <cmath>
+#include <functional>
 #include <limits>
 #include <string>
 #include <vector>
