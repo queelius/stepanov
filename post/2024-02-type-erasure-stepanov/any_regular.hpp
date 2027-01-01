@@ -150,14 +150,12 @@ public:
     // Comparison
     // ==========================================================================
 
-    friend bool operator==(any_regular const& a, any_regular const& b) {
-        if (!a.self_ && !b.self_) return true;
-        if (!a.self_ || !b.self_) return false;
-        return a.self_->equals(*b.self_);
-    }
-
-    friend bool operator!=(any_regular const& a, any_regular const& b) {
-        return !(a == b);
+    // A member, not a friend. As a friend it is also a candidate when iterators
+    // over any_regular are compared, and asks whether an iterator is regular
+    // in order to answer whether an iterator is regular.
+    bool operator==(any_regular const& other) const {
+        if (!self_ || !other.self_) return !self_ && !other.self_;
+        return self_->equals(*other.self_);
     }
 };
 

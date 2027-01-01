@@ -19,7 +19,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     name: ${{ matrix.os }}, ${{ matrix.cxx }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - run: cmake -B build -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
-      - run: cmake --build build -j4
+      - run: cmake --build build -j4 -- -k
       - run: ctest --test-dir build --output-on-failure
