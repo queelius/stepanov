@@ -13,8 +13,7 @@
  * - Denominator always positive (sign carried by numerator)
  * - Zero uniquely represented as 0/1
  *
- * The reduction uses Euclid's GCD algorithm—the same algorithm that
- * appears in peasant.hpp for integer types.
+ * The reduction uses Euclid's GCD algorithm, through std::gcd.
  */
 
 #include <concepts>
@@ -22,7 +21,7 @@
 #include <iostream>
 #include <numeric>  // for std::gcd
 
-namespace rational {
+namespace stepanov {
 
 template<std::integral T>
 class rat {
@@ -144,4 +143,4 @@ constexpr rat<T> mediant(rat<T> const& lhs, rat<T> const& rhs) {
 using rational = rat<int>;
 using rational64 = rat<int64_t>;
 
-} // namespace rational
+} // namespace stepanov

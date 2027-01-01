@@ -1,7 +1,8 @@
-#include <gtest/gtest.h>
-#include "rational.hpp"
+#include <stepanov/rational.hpp>
 
-using namespace rational;
+#include <gtest/gtest.h>
+
+using namespace stepanov;
 
 // =============================================================================
 // Construction and reduction

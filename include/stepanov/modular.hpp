@@ -1,7 +1,7 @@
 #pragma once
 
 /**
- * @file mod.hpp
+ * @file modular.hpp
  * @brief Modular Arithmetic as Rings
  *
  * A minimal implementation of integers modulo N, forming a ring (Z/NZ).
@@ -17,13 +17,13 @@
  * The implementation uses compile-time modulus for efficiency.
  */
 
-#include <stepanov/power.hpp>
+#include "power.hpp"
 
 #include <compare>
 #include <cstdint>
 #include <ostream>
 
-namespace modular {
+namespace stepanov {
 
 template<int64_t N>
     requires (N > 0)
@@ -57,7 +57,7 @@ struct mod_int {
     // Power. A negative exponent is a power of the inverse.
     constexpr mod_int pow(int64_t exp) const {
         if (exp < 0) return inverse().pow(-exp);
-        return stepanov::power(*this, exp);
+        return power(*this, exp);
     }
 
     // Multiplicative inverse (requires gcd(v, N) = 1)
@@ -113,4 +113,4 @@ using mod_7 = mod_int<7>;
 using mod_11 = mod_int<11>;
 using mod_13 = mod_int<13>;
 
-} // namespace modular
+} // namespace stepanov

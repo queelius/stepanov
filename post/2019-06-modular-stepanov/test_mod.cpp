@@ -1,7 +1,8 @@
-#include <gtest/gtest.h>
-#include "mod.hpp"
+#include <stepanov/modular.hpp>
 
-using namespace modular;
+#include <gtest/gtest.h>
+
+using namespace stepanov;
 
 // =============================================================================
 // Construction and normalization

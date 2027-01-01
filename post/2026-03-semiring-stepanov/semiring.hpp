@@ -15,7 +15,7 @@
  *     Bottleneck          -> widest paths
  *     Counting            -> number of paths
  *
- * The power algorithm is the same one from peasant.hpp, applied to
+ * The power algorithm is the one in stepanov/power.hpp, applied to
  * matrices over a richer algebraic structure.
  *
  * Reference: Stepanov & Rose, "From Mathematics to Generic Programming"
@@ -40,7 +40,7 @@ namespace stepanov {
 /// where * distributes over + and zero annihilates under *.
 ///
 /// ADL free functions zero(x) and one(x) provide the identities,
-/// matching the pattern from peasant.hpp.
+/// matching the pattern from stepanov/power.hpp.
 ///
 template<typename S>
 concept Semiring = std::semiregular<S> &&

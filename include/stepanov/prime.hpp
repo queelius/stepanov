@@ -1,7 +1,7 @@
 #pragma once
 
 /**
- * @file primality.hpp
+ * @file prime.hpp
  * @brief Miller-Rabin Primality Testing
  *
  * A minimal, elegant implementation of the Miller-Rabin probabilistic
@@ -16,13 +16,13 @@
  * With k witnesses, error ≤ (1/4)^k.
  */
 
-#include <stepanov/power.hpp>
+#include "power.hpp"
 
 #include <cmath>
 #include <concepts>
 #include <random>
 
-namespace primality {
+namespace stepanov {
 
 // =============================================================================
 // Modular exponentiation: the workhorse
@@ -47,7 +47,7 @@ template<std::integral T>
 constexpr T mod_pow(T base, T exp, T m) {
     T v = base % m;
     if (v < 0) v += m;
-    return stepanov::power(residue<T>{v, m}, exp).v;
+    return power(residue<T>{v, m}, exp).v;
 }
 
 // =============================================================================
@@ -164,4 +164,4 @@ bool is_prime(T n, double max_error = 1e-12) {
     return is_prime_with_error(n, max_error).probably_prime;
 }
 
-} // namespace primality
+} // namespace stepanov

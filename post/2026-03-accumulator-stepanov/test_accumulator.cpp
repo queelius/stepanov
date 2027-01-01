@@ -1,5 +1,6 @@
+#include <stepanov/accumulator.hpp>
+
 #include <gtest/gtest.h>
-#include "accumulator.hpp"
 
 #include <cmath>
 #include <vector>

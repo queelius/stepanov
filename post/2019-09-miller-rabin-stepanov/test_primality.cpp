@@ -1,7 +1,8 @@
-#include <gtest/gtest.h>
-#include "primality.hpp"
+#include <stepanov/prime.hpp>
 
-using namespace primality;
+#include <gtest/gtest.h>
+
+using namespace stepanov;
 
 // =============================================================================
 // mod_pow tests

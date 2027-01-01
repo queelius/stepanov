@@ -11,7 +11,7 @@
  *     Identity:   default construction (empty accumulator)
  *     Operation:  combination via += (merge two accumulators' states)
  *
- * This is the same algebraic structure from peasant.hpp—but instead of
+ * This is the same algebraic structure from power.hpp—but instead of
  * computing x^n, we compute streaming statistics. And the same monoid
  * structure enables the same kind of generic algorithm: fold().
  *
