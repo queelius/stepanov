@@ -171,7 +171,7 @@ For double precision: \(h \approx 6 \times 10^{-6}\).
 
 | Aspect | Finite Differences | Automatic Differentiation |
 |--------|-------------------|--------------------------|
-| Accuracy | Limited by eps^(1/p) | Exact to machine precision |
+| Accuracy | Limited by eps^(p/(p+1)) | Exact to machine precision |
 | Code complexity | Works with any function | Requires special types |
 | Computational cost | n+1 or 2n evaluations | 2-3x single evaluation |
 | Black-box functions | Yes | No |

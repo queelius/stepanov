@@ -38,7 +38,7 @@ Rational arithmetic solves this: 1/3 stays exactly 1/3.
 A rational is a pair (numerator, denominator) kept in lowest terms:
 
 ```cpp
-template<std::integral T>
+template<std::signed_integral T>
 class rat {
     T num_;  // numerator (carries sign)
     T den_;  // denominator (always positive)
@@ -152,7 +152,7 @@ For large computations, numerator and denominator can grow quickly. Options:
 2. Use arbitrary-precision integers
 3. Use interval arithmetic to track bounds
 
-This implementation uses the first approach for simplicity.
+This implementation uses the first approach for simplicity. It reduces before it multiplies, and throws when a result does not fit.
 
 ## Further Reading
 

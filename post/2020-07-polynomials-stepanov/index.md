@@ -115,8 +115,8 @@ bool d = divides(p, q);                // Does p divide q?
 double val = evaluate(p, x);           // p(x)
 auto dp = derivative(p);               // p'(x)
 auto integral = antiderivative(p);     // integral of p
-auto roots = find_roots(p, -10, 10);   // All real roots in interval
-auto crit = stationary_points(p, -10, 10);  // Where p'(x) = 0
+auto roots = find_roots(p, -10.0, 10.0);   // Real roots that Newton's method finds
+auto crit = stationary_points(p, -10.0, 10.0);  // Where p'(x) = 0
 ```
 
 ## The Euclidean Domain Insight

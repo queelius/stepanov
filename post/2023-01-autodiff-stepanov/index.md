@@ -19,7 +19,7 @@ description: "Reverse-mode automatic differentiation powers modern machine learn
 
 *Demystifying automatic differentiation: building a reverse-mode AD system in C++20.*
 
-Automatic differentiation powers modern machine learning. PyTorch's `autograd`, JAX's `jit`, TensorFlow's `GradientTape`---all rely on the same fundamental insight: we can compute exact derivatives by mechanically applying the chain rule.
+Automatic differentiation powers modern machine learning. PyTorch's `autograd`, JAX's `grad`, TensorFlow's `GradientTape`---all rely on the same fundamental insight: we can compute exact derivatives by mechanically applying the chain rule.
 
 ## The Functional API
 
@@ -36,10 +36,10 @@ matrix<double> x{{1.0}, {2.0}, {3.0}};
 auto gradient = df(x);  // Returns {{2.0}, {4.0}, {6.0}}
 ```
 
-Because `grad` returns a callable, you can compose it:
+Because `grad` returns a callable, you can build on it:
 
 ```cpp
-auto d2f = grad(grad(f));  // Second derivative
+auto H = hessian(f);  // Second derivatives, from differences of grad(f)
 ```
 
 No classes to instantiate, no global state to manage. Just functions transforming functions.
@@ -152,11 +152,15 @@ Finite differences are slow (O(n) function evaluations for n parameters) and app
 Here's logistic regression training:
 
 ```cpp
+// Constants: the data, a column of ones, and the labels y and 1 - y as rows
+val Xc(X), one(ones<double>(X.rows(), 1));
+val yes(transpose(y)), no(transpose(one.value() - y));
+
 // Binary cross-entropy loss
-auto bce_loss = [&X, &y](const auto& beta) {
-    auto logits = matmul(X, beta);
-    auto p = sigmoid(logits);
-    return -mean(y * log(p) + (ones_like(y) - y) * log(ones_like(p) - p));
+auto bce_loss = [&](const auto& beta) {
+    auto logits = matmul(Xc, beta);
+    auto p = pow(one + exp(-logits), -1.0);  // sigmoid
+    return -sum(matmul(yes, log(p)) + matmul(no, log(one - p)));
 };
 
 auto grad_bce = grad(bce_loss);

@@ -176,14 +176,14 @@ The [rational](/post/2020-02-rational-stepanov/) post illustrates this beautiful
 But *which* integer type? The implementation is templated:
 
 ```cpp
-template<std::integral T>
+template<std::signed_integral T>
 class rat {
     T num_;  // numerator (carries sign)
     T den_;  // denominator (always positive)
 };
 ```
 
-Use `int` for small fractions. Use `int64_t` for larger ones. Plug in an arbitrary-precision integer type and get exact rational arithmetic with no overflow. The algorithm doesn't change.
+Use `int` for small fractions. Use `int64_t` for larger ones. An arbitrary-precision integer type would give exact rational arithmetic with no overflow. The algorithm doesn't change.
 
 ---
 
@@ -223,7 +223,7 @@ constexpr mod_int<N> twice(mod_int<N> x) { return x + x; }
 
 template<int64_t N>
 constexpr mod_int<N> half(mod_int<N> x) {
-    return x * mod_int<N>(2).inverse();  // Requires prime N
+    return x * mod_int<N>(2).inverse();  // Requires odd N
 }
 ```
 

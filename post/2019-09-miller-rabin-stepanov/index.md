@@ -91,7 +91,7 @@ $$P(\text{false positive}) \leq \left(\frac{1}{4}\right)^k$$
 Rather than asking "how many iterations?", ask "what error rate is acceptable?":
 
 ```cpp
-bool is_prime(int64_t n, double max_error = 1e-12) {
+auto is_prime_with_error(int64_t n, double max_error = 1e-12) {
     int k = ceil(-log(max_error) / log(4));
     // ... test with k random witnesses
 }
@@ -137,7 +137,7 @@ EXPECT_FALSE(is_prime(1729));  // The Hardy-Ramanujan number
 
 ## Why Not Deterministic?
 
-There exist deterministic witnesses that work for all \(n\) below certain bounds. With the first 12 primes as witnesses, Miller-Rabin is deterministic for all \(n < 3.3 \times 10^{24}\).
+There exist deterministic witnesses that work for all \(n\) below certain bounds. With the first 13 primes as witnesses, Miller-Rabin is deterministic for all \(n < 3.3 \times 10^{24}\). The library's `is_prime(n)` relies on this for 64-bit integers.
 
 But the probabilistic version is:
 1. Simpler to understand

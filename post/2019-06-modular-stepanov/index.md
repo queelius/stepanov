@@ -97,6 +97,8 @@ constexpr mod_int inverse() const {
 }
 ```
 
+The library uses the extended GCD instead, which works for any N and throws when there is no inverse.
+
 ## The Connection to Peasant
 
 The power function uses the same peasant algorithm from elsewhere:

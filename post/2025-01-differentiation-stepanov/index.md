@@ -168,19 +168,19 @@ auto f1 = dx*dx + y1*y1 + z1*z1;
 
 ```cpp
 auto f = [](const auto& v) {
-    return v(0)*v(0) + v(1)*v(1) + v(2)*v(2);
+    return sum(pow(v, 2.0));
 };
-auto gradient = grad(f)(vector{1.0, 2.0, 3.0});
+auto gradient = grad(f)(matrix<double>{{1.0}, {2.0}, {3.0}});
 // gradient = {2, 4, 6} in one backward pass
 ```
 
-### Finite Differences (3 evaluations for gradient)
+### Finite Differences (6 evaluations for gradient)
 
 ```cpp
 // df/dx ~ (f(1+h,2,3) - f(1-h,2,3)) / 2h
 // df/dy ~ (f(1,2+h,3) - f(1,2-h,3)) / 2h
 // df/dz ~ (f(1,2,3+h) - f(1,2,3-h)) / 2h
-auto gradient = finite_diff::gradient(f, {1.0, 2.0, 3.0});
+auto gradient = finite_diff_gradient(f, matrix<double>{{1.0}, {2.0}, {3.0}});
 ```
 
 ## Combining Methods: Validation
@@ -189,7 +189,7 @@ The gold standard for testing AD: compare against finite differences.
 
 ```cpp
 auto ad_grad = grad(f)(x);
-auto fd_grad = finite_diff::gradient(f, x);
+auto fd_grad = finite_diff_gradient(f, x);
 
 // Should match within tolerance
 EXPECT_TRUE(approx_equal(ad_grad, fd_grad, 1e-4, 1e-6));
@@ -225,7 +225,7 @@ using D = dual<double>;
 D a = D::variable(2.0);
 auto integrand = [&a](D x) { return a * sin(x); };
 
-D result = integrate(integrand, D::constant(0.0), D::constant(1.0));
+D result = integrate(integrand, D::constant(0.0), D::constant(1.0), D::constant(1e-10));
 
 // result.value() = 2 * (1 - cos(1)) ~ 0.919
 // result.derivative() = (1 - cos(1)) ~ 0.459
